@@ -32,10 +32,6 @@ function teardownActiveStage() {
 function activateStage(stage) {
   const youtubeId = stage.dataset.youtubeId;
   if (!youtubeId || youtubeId.startsWith('REPLACE_WITH_')) {
-    const label = stage.querySelector('.yt-facade-label');
-    if (label) {
-      label.textContent = 'Add YouTube ID in HTML / projects.js';
-    }
     return;
   }
 
@@ -64,13 +60,12 @@ export function initYouTubeFacades() {
 
   stages.forEach((stage) => {
     const trigger = stage.querySelector('.yt-facade-trigger');
-    if (!trigger) return;
-
     const youtubeId = stage.dataset.youtubeId;
-    const hasRealId = youtubeId && !youtubeId.startsWith('REPLACE_WITH_');
+    if (!trigger || !youtubeId || youtubeId.startsWith('REPLACE_WITH_')) return;
+
     const thumbPath =
       stage.dataset.thumb ||
-      (hasRealId ? `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg` : null);
+      `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`;
 
     if (thumbPath && !stage.querySelector('.yt-facade-poster')) {
       const img = document.createElement('img');

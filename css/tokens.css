@@ -1,27 +1,28 @@
-
-
-
-
 /* ==========================================================================
-   css/tokens.css — Design System Tokens (Dark Minimal & Editorial)
+   css/tokens.css — Design System Tokens (DaVinci Suite & Cyber Terminal)
    ========================================================================== */
 
-:root {
-  /* Color Palette */
-  --bg-canvas: #141414;
-  --bg-surface: #1C1C1C;
-  --bg-surface-elevated: #242424;
+:root,
+[data-theme="davinci"] {
+  /* DaVinci Suite (Default): Cinema Obsidian + Amber & Teal Grading Accents */
+  --bg-canvas: #0C0D10;
+  --bg-surface: #151820;
+  --bg-surface-elevated: #1D222E;
+  --header-bg: rgba(12, 13, 16, 0.88);
 
-  --text-primary: #F1F0ED;
-  --text-secondary: #D6D5D1;
-  --text-muted: #A6A5A2;       /* 7.5:1 AAA contrast on #141414 */
+  --text-primary: #F8F7F4;
+  --text-secondary: #D4D8E0;
+  --text-muted: #9AA3B2;
 
-  --border-subtle: #2A2A2A;
-  --border-strong: #4A4A4A;
+  --border-subtle: #252A36;
+  --border-strong: #3B4354;
 
-  --accent: #8295A5;           /* Muted steel blue for buttons, borders, icons */
-  --accent-text: #9EB0BF;      /* 7.8:1 AAA contrast on #141414 for links/labels */
-  --accent-hover: #9EB0BF;
+  --accent: #F59E0B;
+  --accent-text: #FBBF24;
+  --accent-hover: #FBBF24;
+  --accent-secondary: #2DD4BF;
+  --cta-ink: #0C0D10;
+  --spotlight-glow: rgba(245, 158, 11, 0.16);
 
   /* Typography */
   --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -67,4 +68,26 @@
   --duration-fast: 220ms;
   --duration-base: 320ms;
   --duration-reveal: 480ms;
+}
+
+[data-theme="cyber"] {
+  /* Cyber Terminal: Deep Slate + Phosphor Emerald & Cyan */
+  --bg-canvas: #060B0E;
+  --bg-surface: #0C161B;
+  --bg-surface-elevated: #122229;
+  --header-bg: rgba(6, 11, 14, 0.88);
+
+  --text-primary: #E6FFF7;
+  --text-secondary: #BBE6DA;
+  --text-muted: #7FA8AE;
+
+  --border-subtle: #16313B;
+  --border-strong: #245060;
+
+  --accent: #00FF9C;
+  --accent-text: #34FFB2;
+  --accent-hover: #52FFBE;
+  --accent-secondary: #38BDF8;
+  --cta-ink: #04100B;
+  --spotlight-glow: rgba(0, 255, 156, 0.14);
 }

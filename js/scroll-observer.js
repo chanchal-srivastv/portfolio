@@ -1,5 +1,5 @@
 /**
- * js/scroll-observer.js — Lightweight IntersectionObserver for subtle section reveals.
+ * js/scroll-observer.js — IntersectionObserver reveals that also handle anchor jumps cleanly.
  */
 
 export function initScrollObserver() {
@@ -21,6 +21,17 @@ export function initScrollObserver() {
     el.setAttribute('data-reveal', '');
   });
 
+  const revealVisibleAndAbove = (obs) => {
+    const viewportBottom = window.innerHeight + 60;
+    targets.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= viewportBottom) {
+        el.classList.add('is-visible');
+        obs.unobserve(el);
+      }
+    });
+  };
+
   const observer = new IntersectionObserver(
     (entries, obs) => {
       entries.forEach((entry) => {
@@ -30,10 +41,16 @@ export function initScrollObserver() {
       });
     },
     {
-      threshold: 0.12,
-      rootMargin: '0px 0px -40px 0px',
+      threshold: 0.08,
+      rootMargin: '0px 0px -24px 0px',
     }
   );
 
   targets.forEach((el) => observer.observe(el));
+
+  /* Reveal anything already above the fold or reached via anchor jump */
+  requestAnimationFrame(() => revealVisibleAndAbove(observer));
+  window.addEventListener('hashchange', () => {
+    window.setTimeout(() => revealVisibleAndAbove(observer), 60);
+  });
 }
