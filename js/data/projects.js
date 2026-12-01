@@ -41,4 +41,15 @@ export const PROJECTS = [
     summary:
       'A rapid, high-energy vertical cut experimenting with micro-transitions, beat alignment, and compact visual storytelling.',
   },
+  {
+    id: 'reel-03',
+    slug: 'music-promo-reel-creator-collab',
+    title: 'Music Promo Reel — Creator Collaboration',
+    category: 'reels',
+    aspectRatio: '9/16',
+    tag: '9:16 · Reel',
+    youtubeId: 'A4RbZ90x7nU',
+    summary:
+      'A promotional Instagram Reel for an independent artist\'s original music — featuring custom Fusion motion graphics, rhythm-driven pacing, text overlays, and an original score produced end-to-end alongside the visual edit.',
+  },
 ];
