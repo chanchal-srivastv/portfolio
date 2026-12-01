@@ -8,36 +8,40 @@ import { PROJECTS } from './data/projects.js';
 
 const PALETTES = {
   davinci: {
-    bg: 0x141414,
-    fog: 0x141414,
-    cardBg: '#19191C',
-    cardBorder: '#383A3E',
-    primary: 0x8295A5,
-    primaryHex: '#8295A5',
-    secondary: 0xF1F0ED,
-    secondaryHex: '#F1F0ED',
-    mutedHex: '#9A9895',
-    clipV1: '#232B33',
-    clipAdj: '#2C2823',
-    clipAudio: '#1E2926',
-    playhead: 0xD96B52,
-    inkHex: '#141414',
+    bg: 0x0C0D10,
+    fog: 0x0C0D10,
+    cardBg: '#151820',
+    cardBorder: '#3B4354',
+    primary: 0xF59E0B,
+    primaryHex: '#F59E0B',
+    accent2: 0x2DD4BF,
+    accent2Hex: '#2DD4BF',
+    secondary: 0xF8F7F4,
+    secondaryHex: '#F8F7F4',
+    mutedHex: '#9AA3B2',
+    clipV1: '#1B202B',
+    clipAdj: '#282118',
+    clipAudio: '#152524',
+    playhead: 0xF59E0B,
+    inkHex: '#0C0D10',
   },
   cyber: {
-    bg: 0x0B0D10,
-    fog: 0x0B0D10,
-    cardBg: '#10141B',
-    cardBorder: '#263445',
-    primary: 0x38BDF8,
-    primaryHex: '#38BDF8',
-    secondary: 0xF8FAFC,
-    secondaryHex: '#F8FAFC',
-    mutedHex: '#94A3B8',
-    clipV1: '#162231',
-    clipAdj: '#1E293B',
-    clipAudio: '#122429',
-    playhead: 0x5EEAD4,
-    inkHex: '#0B0D10',
+    bg: 0x060B0E,
+    fog: 0x060B0E,
+    cardBg: '#0C161B',
+    cardBorder: '#245060',
+    primary: 0x00FF9C,
+    primaryHex: '#00FF9C',
+    accent2: 0x38BDF8,
+    accent2Hex: '#38BDF8',
+    secondary: 0xE6FFF7,
+    secondaryHex: '#E6FFF7',
+    mutedHex: '#7FA8AE',
+    clipV1: '#0F1E25',
+    clipAdj: '#132724',
+    clipAudio: '#0E212B',
+    playhead: 0x00FF9C,
+    inkHex: '#04100B',
   },
 };
 
@@ -65,7 +69,7 @@ const ABOUT_DATA = [
 
 const BEYOND_NODES = [
   {
-    pos: new THREE.Vector3(-4.35, 0.72, -0.45),
+    pos: new THREE.Vector3(-3.9, 0.7, -0.4),
     tag: 'NODE 01 · DESKTOP AI',
     title: '01 · KANGARU AI',
     sub: 'Voice & Screen Context Assistant',
@@ -73,7 +77,7 @@ const BEYOND_NODES = [
     code: 'IN_01',
   },
   {
-    pos: new THREE.Vector3(-1.45, -0.35, 0.35),
+    pos: new THREE.Vector3(-1.3, -0.32, 0.35),
     tag: 'NODE 02 · OFFLINE LLM',
     title: '02 · LOCAL AI',
     sub: 'Portable USB Inference',
@@ -81,7 +85,7 @@ const BEYOND_NODES = [
     code: 'PROC_02',
   },
   {
-    pos: new THREE.Vector3(1.45, 0.75, -0.15),
+    pos: new THREE.Vector3(1.3, 0.72, -0.15),
     tag: 'NODE 03 · SECURITY',
     title: '03 · CYBERSECURITY',
     sub: 'Linux, OSINT & Burp Suite',
@@ -89,7 +93,7 @@ const BEYOND_NODES = [
     code: 'SEC_03',
   },
   {
-    pos: new THREE.Vector3(4.35, -0.25, 0.45),
+    pos: new THREE.Vector3(3.9, -0.25, 0.4),
     tag: 'NODE 04 · SYSTEMS & HW',
     title: '04 · PROGRAMMING',
     sub: 'Python, Java, C++ & Arduino',
@@ -160,16 +164,16 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     return tex;
   };
 
-  // Continuous 8-Stage Camera Spline
+  // Continuous 8-Stage Camera Spline (Pulled back for generous side margins)
   const cameraPosSpline = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.0, 0.0, 8.2),   // 0.00: Stage 1 Hero Portal
-    new THREE.Vector3(0.0, 0.1, 6.8),   // 0.16: Stage 2 Showreel Monitor
-    new THREE.Vector3(0.0, 3.0, 7.6),   // 0.30: Stage 3 3D NLE Timeline
-    new THREE.Vector3(0.0, 0.15, 7.4),  // 0.48: Stage 4 3D Reel & Case Study Deck
-    new THREE.Vector3(0.0, 0.1, 8.2),   // 0.65: Stage 5 Services Matrix
-    new THREE.Vector3(0.0, 0.05, 7.2),  // 0.77: Stage 6 About Slabs
-    new THREE.Vector3(0.0, 0.25, 8.3),  // 0.87: Stage 7 Beyond Editing Node Graph
-    new THREE.Vector3(0.0, 0.05, 6.7),  // 1.00: Stage 8 Contact Slate
+    new THREE.Vector3(0.0, 0.0, 9.2),   // 0.00: Stage 1 Hero Portal
+    new THREE.Vector3(0.0, 0.1, 7.4),   // 0.16: Stage 2 Showreel Monitor
+    new THREE.Vector3(0.0, 3.2, 9.8),   // 0.30: Stage 3 3D NLE Timeline
+    new THREE.Vector3(0.0, 0.15, 8.2),  // 0.48: Stage 4 3D Reel & Case Study Deck
+    new THREE.Vector3(0.0, 0.1, 9.4),   // 0.65: Stage 5 Services Matrix
+    new THREE.Vector3(0.0, 0.05, 9.2),  // 0.77: Stage 6 About Slabs
+    new THREE.Vector3(0.0, 0.25, 10.6), // 0.87: Stage 7 Beyond Editing Node Graph
+    new THREE.Vector3(0.0, 0.05, 7.4),  // 1.00: Stage 8 Contact Slate
   ], false, 'catmullrom', 0.5);
 
   const cameraLookSpline = new THREE.CatmullRomCurve3([
@@ -190,7 +194,8 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   rimLight.position.set(-6, 4, -5);
   scene.add(ambientLight, keyLight, rimLight);
 
-  // Stage Groups
+  // Stage Groups + Atmospheric Environment Group
+  const envGroup = new THREE.Group();
   const heroGroup = new THREE.Group();
   const showreelGroup = new THREE.Group();
   const timelineGroup = new THREE.Group();
@@ -199,8 +204,10 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   const aboutGroup = new THREE.Group();
   const nodeGroup = new THREE.Group();
   const contactGroup = new THREE.Group();
-  scene.add(heroGroup, showreelGroup, timelineGroup, workDeckGroup, servicesGroup, aboutGroup, nodeGroup, contactGroup);
+  scene.add(envGroup, heroGroup, showreelGroup, timelineGroup, workDeckGroup, servicesGroup, aboutGroup, nodeGroup, contactGroup);
 
+  let envParticles = null;
+  const envRings = [];
   let bracketMesh, gridBackMesh, heroTypoMesh;
   let showreelMesh, playheadGroup, timelinePreviewMesh, contactMesh;
   const timelineClips = [];
@@ -218,18 +225,21 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
 
+    const kickerText = 'CHANCHAL SRIVASTAVA — VIDEO EDITOR | CREATIVE TECHNOLOGIST | DEVELOPER';
+    ctx.font = '600 22px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const pillW = Math.min(w - 160, ctx.measureText(kickerText).width + 96);
+
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     ctx.strokeStyle = pal.primaryHex;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(w / 2 - 430, 185, 860, 54, 27);
+    ctx.roundRect(w / 2 - pillW / 2, 185, pillW, 56, 28);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = pal.primaryHex;
-    ctx.font = '600 22px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('CHANCHAL SRIVASTAVA — VIDEO EDITOR | CREATIVE TECHNOLOGIST | DEVELOPER', w / 2, 220);
+    ctx.fillStyle = pal.accent2Hex;
+    ctx.fillText(kickerText, w / 2, 221);
 
     ctx.fillStyle = pal.secondaryHex;
     ctx.font = '800 108px "Manrope", sans-serif';
@@ -565,9 +575,11 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     scene.fog = new THREE.FogExp2(pal.fog, 0.03);
     rimLight.color = new THREE.Color(pal.primary);
 
-    [heroGroup, showreelGroup, timelineGroup, workDeckGroup, servicesGroup, aboutGroup, nodeGroup, contactGroup].forEach((g) => {
+    [envGroup, heroGroup, showreelGroup, timelineGroup, workDeckGroup, servicesGroup, aboutGroup, nodeGroup, contactGroup].forEach((g) => {
       while (g.children.length) g.remove(g.children[0]);
     });
+    envRings.length = 0;
+    envParticles = null;
     timelineClips.length = 0;
     deckCards.length = 0;
     serviceMeshes.length = 0;
@@ -576,13 +588,84 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     nodePulses.length = 0;
     interactiveMeshes = [];
 
+    // 0. ATMOSPHERIC STUDIO ENVIRONMENT (Nebula Glow, Bokeh Particles, Horizon Grid & Depth Rings)
+    const glowCan = document.createElement('canvas');
+    glowCan.width = 1024; glowCan.height = 512;
+    const glCtx = glowCan.getContext('2d');
+    const g1 = glCtx.createRadialGradient(280, 220, 10, 280, 220, 340);
+    g1.addColorStop(0, `${pal.primaryHex}38`);
+    g1.addColorStop(1, 'rgba(0,0,0,0)');
+    glCtx.fillStyle = g1;
+    glCtx.fillRect(0, 0, 1024, 512);
+    const g2 = glCtx.createRadialGradient(760, 300, 10, 760, 300, 360);
+    g2.addColorStop(0, `${pal.accent2Hex}2E`);
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    glCtx.fillStyle = g2;
+    glCtx.fillRect(0, 0, 1024, 512);
+
+    const backdropGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(54, 28),
+      new THREE.MeshBasicMaterial({ map: finalizeTex(glowCan), transparent: true, depthWrite: false })
+    );
+    backdropGlow.position.set(0, 0.5, -24);
+    envGroup.add(backdropGlow);
+
+    const gridFloor = new THREE.GridHelper(64, 42, pal.primary, 0x252A36);
+    gridFloor.position.set(0, -3.9, -6);
+    gridFloor.material.transparent = true;
+    gridFloor.material.opacity = 0.22;
+    envGroup.add(gridFloor);
+
+    // Soft circular particle sprite
+    const ptCan = document.createElement('canvas');
+    ptCan.width = 64; ptCan.height = 64;
+    const ptCtx = ptCan.getContext('2d');
+    const ptGrad = ptCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    ptGrad.addColorStop(0, '#ffffff');
+    ptGrad.addColorStop(0.4, `${pal.primaryHex}AA`);
+    ptGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ptCtx.fillStyle = ptGrad;
+    ptCtx.fillRect(0, 0, 64, 64);
+
+    const ptCount = 380;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.random() - 0.5) * 34;
+      ptPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      ptPos[i * 3 + 2] = -28 + Math.random() * 34;
+    }
+    const ptGeo = new THREE.BufferGeometry();
+    ptGeo.setAttribute('position', new THREE.BufferAttribute(ptPos, 3));
+    envParticles = new THREE.Points(
+      ptGeo,
+      new THREE.PointsMaterial({
+        map: finalizeTex(ptCan),
+        size: 0.22,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    envGroup.add(envParticles);
+
+    [-12, -17, -22].forEach((zPos, idx) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(6.5 + idx * 2.4, 0.018, 8, 96),
+        new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? pal.primary : pal.accent2, transparent: true, opacity: 0.16 })
+      );
+      ring.position.set(0, 0.2, zPos);
+      envGroup.add(ring);
+      envRings.push(ring);
+    });
+
     const sideMat = new THREE.MeshStandardMaterial({ color: 0x161619, roughness: 0.4 });
 
     // 1. HERO PORTAL
     const gCan = document.createElement('canvas');
     gCan.width = 2048; gCan.height = 1024;
     const gCtx = gCan.getContext('2d');
-    gCtx.strokeStyle = state.theme === 'cyber' ? 'rgba(56, 189, 248, 0.34)' : 'rgba(130, 149, 165, 0.36)';
+    gCtx.strokeStyle = `${pal.primaryHex}55`;
     gCtx.lineWidth = 3;
     gCtx.strokeRect(72, 72, 1904, 880);
     gCtx.beginPath();
@@ -744,7 +827,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     });
 
     // 7. BEYOND EDITING NODE GRAPH
-    const nodeGeo = new THREE.BoxGeometry(2.55, 1.62, 0.14);
+    const nodeGeo = new THREE.BoxGeometry(2.35, 1.56, 0.14);
     const pulseGeo = new THREE.SphereGeometry(0.085, 16, 16);
     const pulseMat = new THREE.MeshBasicMaterial({ color: pal.secondary });
     const tubeMat = new THREE.MeshBasicMaterial({ color: pal.primary, transparent: true, opacity: 0.52 });
@@ -759,8 +842,8 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     });
 
     for (let i = 0; i < BEYOND_NODES.length - 1; i++) {
-      const p0 = BEYOND_NODES[i].pos.clone().add(new THREE.Vector3(1.3, 0, 0));
-      const p3 = BEYOND_NODES[i + 1].pos.clone().add(new THREE.Vector3(-1.3, 0, 0));
+      const p0 = BEYOND_NODES[i].pos.clone().add(new THREE.Vector3(1.2, 0, 0));
+      const p3 = BEYOND_NODES[i + 1].pos.clone().add(new THREE.Vector3(-1.2, 0, 0));
       const curve = new THREE.CubicBezierCurve3(p0, p0.clone().add(new THREE.Vector3(0.9, 0.45, 0.3)), p3.clone().add(new THREE.Vector3(-0.9, -0.45, -0.3)), p3);
       nodeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.028, 8, false), tubeMat));
       const pulse = new THREE.Mesh(pulseGeo, pulseMat);
@@ -966,9 +1049,19 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       contactMesh.userData.faceMat.opacity = ctIn;
     }
 
+    // Ambient Environment Motion
+    if (envParticles) {
+      envParticles.rotation.y = elapsed * 0.015 + p * 0.35;
+      envParticles.position.y = Math.sin(elapsed * 0.25) * 0.25;
+    }
+    envRings.forEach((ring, idx) => {
+      ring.rotation.z = elapsed * (idx % 2 === 0 ? 0.04 : -0.03) + p * 0.8;
+      ring.rotation.x = Math.sin(elapsed * 0.18 + idx) * 0.08;
+    });
+
     // Responsive Portrait Camera Scaling + Catmull-Rom Flight
     const aspect = window.innerWidth / window.innerHeight;
-    const portraitDist = aspect < 1.0 ? Math.min(1.9, 1.15 / Math.max(aspect, 0.45)) : 1.0;
+    const portraitDist = aspect < 1.0 ? Math.min(2.65, 1.38 / Math.max(aspect, 0.42)) : 1.0;
     const baseFov = aspect < 1.0 ? 54 : 45;
     const targetFov = baseFov + Math.sin(p * Math.PI * 2) * 2.0;
     if (Math.abs(camera.fov - targetFov) > 0.02) {

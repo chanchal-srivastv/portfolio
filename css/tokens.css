@@ -1,32 +1,35 @@
 /* ==========================================================================
-   css/tokens.css — Reference Palette (DaVinci Charcoal + Cyber Sky Cyan)
+   css/tokens.css — Design System Tokens (DaVinci Suite & Cyber Terminal)
    ========================================================================== */
 
 :root,
 [data-theme="davinci"] {
-  --bg-canvas: #141414;
-  --bg-surface: #19191C;
-  --bg-surface-elevated: #222327;
-  --header-bg: rgba(24, 24, 26, 0.82);
+  /* DaVinci Suite (Default): Cinema Obsidian + Amber & Teal Grading Accents */
+  --bg-canvas: #0C0D10;
+  --bg-surface: #151820;
+  --bg-surface-elevated: #1D222E;
+  --header-bg: rgba(12, 13, 16, 0.86);
 
-  --text-primary: #F1F0ED;
-  --text-secondary: #D6D5D1;
-  --text-muted: #9A9895;
+  --text-primary: #F8F7F4;
+  --text-secondary: #D4D8E0;
+  --text-muted: #9AA3B2;
 
-  --border-subtle: rgba(241, 240, 237, 0.12);
-  --border-strong: rgba(241, 240, 237, 0.24);
+  --border-subtle: #252A36;
+  --border-strong: #3B4354;
 
-  --accent: #8295A5;
-  --accent-text: #9EB0BF;
-  --accent-hover: #9EB0BF;
-  --accent-secondary: #D96B52;
-  --cta-ink: #141414;
-  --spotlight-glow: rgba(130, 149, 165, 0.18);
+  --accent: #F59E0B;
+  --accent-text: #FBBF24;
+  --accent-hover: #FBBF24;
+  --accent-secondary: #2DD4BF;
+  --cta-ink: #0C0D10;
+  --spotlight-glow: rgba(245, 158, 11, 0.16);
 
+  /* Typography */
   --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
+  /* Fluid Type Scale */
   --text-hero: clamp(2.375rem, 5.2vw, 4.75rem);
   --text-h2: clamp(1.625rem, 2.8vw, 2.5rem);
   --text-h3: clamp(1.125rem, 1.4vw, 1.375rem);
@@ -35,6 +38,7 @@
   --text-sm: 0.875rem;
   --text-meta: 0.75rem;
 
+  /* Line Heights & Tracking */
   --leading-tight: 1.06;
   --leading-heading: 1.16;
   --leading-body: 1.65;
@@ -42,6 +46,7 @@
   --tracking-heading: -0.015em;
   --tracking-meta: 0.02em;
 
+  /* Spacing Rhythm (4px base) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -52,11 +57,13 @@
   --space-8: 4.5rem;
   --space-9: 6rem;
 
+  /* Layout & Surfaces */
   --container-max: 82rem;
   --gutter: clamp(1.25rem, 4vw, 3rem);
   --radius-none: 0px;
   --radius-sm: 4px;
 
+  /* Restrained Transitions */
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 220ms;
   --duration-base: 320ms;
@@ -64,22 +71,23 @@
 }
 
 [data-theme="cyber"] {
-  --bg-canvas: #0B0D10;
-  --bg-surface: #10141B;
-  --bg-surface-elevated: #161D27;
-  --header-bg: rgba(16, 20, 26, 0.84);
+  /* Cyber Terminal: Deep Slate + Phosphor Emerald & Cyan */
+  --bg-canvas: #060B0E;
+  --bg-surface: #0C161B;
+  --bg-surface-elevated: #122229;
+  --header-bg: rgba(6, 11, 14, 0.86);
 
-  --text-primary: #F8FAFC;
-  --text-secondary: #CBD5E1;
-  --text-muted: #94A3B8;
+  --text-primary: #E6FFF7;
+  --text-secondary: #BBE6DA;
+  --text-muted: #7FA8AE;
 
-  --border-subtle: rgba(56, 189, 248, 0.2);
-  --border-strong: rgba(56, 189, 248, 0.4);
+  --border-subtle: #16313B;
+  --border-strong: #245060;
 
-  --accent: #38BDF8;
-  --accent-text: #7DD3FC;
-  --accent-hover: #7DD3FC;
-  --accent-secondary: #5EEAD4;
-  --cta-ink: #0B0D10;
-  --spotlight-glow: rgba(56, 189, 248, 0.18);
+  --accent: #00FF9C;
+  --accent-text: #34FFB2;
+  --accent-hover: #52FFBE;
+  --accent-secondary: #38BDF8;
+  --cta-ink: #04100B;
+  --spotlight-glow: rgba(0, 255, 156, 0.14);
 }
