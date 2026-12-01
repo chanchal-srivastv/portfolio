@@ -1,0 +1,1102 @@
+/**
+ * js/scene-3d.js — 8-Stage Scroll-Linked Three.js Portfolio Choreography
+ * Combines continuous Catmull-Rom camera flight, high-DPI CanvasTextures,
+ * live YouTube/DaVinci textures, responsive portrait scaling, and raycast modals.
+ */
+
+import { PROJECTS } from './data/projects.js';
+
+const PALETTES = {
+  davinci: {
+    bg: 0x0C0D10,
+    fog: 0x0C0D10,
+    cardBg: '#151820',
+    cardBorder: '#3B4354',
+    primary: 0xF59E0B,
+    primaryHex: '#F59E0B',
+    accent2: 0x2DD4BF,
+    accent2Hex: '#2DD4BF',
+    secondary: 0xF8F7F4,
+    secondaryHex: '#F8F7F4',
+    mutedHex: '#9AA3B2',
+    clipV1: '#1B202B',
+    clipAdj: '#282118',
+    clipAudio: '#152524',
+    playhead: 0xF59E0B,
+    inkHex: '#0C0D10',
+  },
+  cyber: {
+    bg: 0x060B0E,
+    fog: 0x060B0E,
+    cardBg: '#0C161B',
+    cardBorder: '#245060',
+    primary: 0x00FF9C,
+    primaryHex: '#00FF9C',
+    accent2: 0x38BDF8,
+    accent2Hex: '#38BDF8',
+    secondary: 0xE6FFF7,
+    secondaryHex: '#E6FFF7',
+    mutedHex: '#7FA8AE',
+    clipV1: '#0F1E25',
+    clipAdj: '#132724',
+    clipAudio: '#0E212B',
+    playhead: 0x00FF9C,
+    inkHex: '#04100B',
+  },
+};
+
+const SERVICES_DATA = [
+  { tag: '01 · VERTICAL', title: 'Short-Form Content', desc: 'Tight, retention-driven edits engineered for vertical feeds without visual clutter.' },
+  { tag: '02 · REELS', title: 'Instagram Reels', desc: 'Rhythmic storytelling, clean framing, and platform-native typography.' },
+  { tag: '03 · SHORTS', title: 'YouTube Shorts', desc: 'Fast opening hooks, clear narrative arcs, and crisp audio leveling.' },
+  { tag: '04 · PROMO', title: 'Social Promotional', desc: 'Concise product and launch edits built to communicate value clearly.' },
+  { tag: '05 · CREATOR', title: 'Gaming & Creator', desc: 'Pacing-focused highlights, comedic timing, and momentum-driven cuts.' },
+  { tag: '06 · FUSION', title: 'Captions & Motion', desc: 'Custom DaVinci Resolve Fusion titles and legible captions that support the cut.' },
+];
+
+const ABOUT_DATA = [
+  {
+    tag: '01 // ORIGIN & CRAFT',
+    title: 'Background & Philosophy',
+    desc: 'I started editing at age 10 in Filmora, cutting my first montages and building a foundation in rhythm, timing, and visual craft. Today I work in DaVinci Resolve, visualizing the complete narrative before opening the timeline—shaping every cut to serve the story and maximize retention.',
+  },
+  {
+    tag: '02 // SYSTEMS MINDSET',
+    title: 'Technical Perspective',
+    desc: 'Alongside editing, my background in programming, AI, and cybersecurity shapes a disciplined, systems-minded workflow—keeping projects organized, deliverables reliable, and every post-production decision intentional.',
+  },
+];
+
+const BEYOND_NODES = [
+  {
+    pos: new THREE.Vector3(-3.9, 0.7, -0.4),
+    tag: 'NODE 01 · DESKTOP AI',
+    title: '01 · KANGARU AI',
+    sub: 'Voice & Screen Context Assistant',
+    desc: 'Hands-free PC control—launching apps, managing files, and reading live screen context.',
+    code: 'IN_01',
+  },
+  {
+    pos: new THREE.Vector3(-1.3, -0.32, 0.35),
+    tag: 'NODE 02 · OFFLINE LLM',
+    title: '02 · LOCAL AI',
+    sub: 'Portable USB Inference',
+    desc: 'Bootable offline AI environment on USB providing reliable local inference with zero internet.',
+    code: 'PROC_02',
+  },
+  {
+    pos: new THREE.Vector3(1.3, 0.72, -0.15),
+    tag: 'NODE 03 · SECURITY',
+    title: '03 · CYBERSECURITY',
+    sub: 'Linux, OSINT & Burp Suite',
+    desc: 'Completed all TryHackMe OSINT rooms and assisted with web pentesting for a local brand.',
+    code: 'SEC_03',
+  },
+  {
+    pos: new THREE.Vector3(3.9, -0.25, 0.4),
+    tag: 'NODE 04 · SYSTEMS & HW',
+    title: '04 · PROGRAMMING',
+    sub: 'Python, Java, C++ & Arduino',
+    desc: 'Cross-disciplinary builds & Arduino hardware prototypes ranked Top 5 in the state.',
+    code: 'OUT_04',
+  },
+];
+
+const STAGE_LABELS = [
+  [0.00, 'STAGE 01 / 08 · ANAMORPHIC PORTAL'],
+  [0.12, 'STAGE 02 / 08 · SHOWREEL MONITOR'],
+  [0.25, 'STAGE 03 / 08 · 3D NLE TIMELINE & WORKFLOW'],
+  [0.41, 'STAGE 04 / 08 · SELECTED REELS & CASE STUDY'],
+  [0.59, 'STAGE 05 / 08 · POST-PRODUCTION SERVICES'],
+  [0.71, 'STAGE 06 / 08 · ABOUT & PHILOSOPHY'],
+  [0.82, 'STAGE 07 / 08 · BEYOND EDITING NODES'],
+  [0.91, 'STAGE 08 / 08 · CONTACT SLATE'],
+];
+
+function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(' ');
+  let line = '';
+  let currY = y;
+  for (let n = 0; n < words.length; n++) {
+    const testLine = line + words[n] + ' ';
+    if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+      ctx.fillText(line.trim(), x, currY);
+      line = words[n] + ' ';
+      currY += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line.trim(), x, currY);
+  return currY;
+}
+
+export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, onOpenLightbox }) {
+  const container = document.getElementById('webgl-stage');
+  if (!container || typeof THREE === 'undefined') return null;
+
+  const state = {
+    theme: document.documentElement.dataset.theme === 'cyber' ? 'cyber' : 'davinci',
+    rawProgress: 0,
+    masterProgress: 0,
+    mouse: { x: 0, y: 0, targetX: 0, targetY: 0 },
+    ndc: new THREE.Vector2(-99, -99),
+    hoveredObj: null,
+  };
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 160);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  container.appendChild(renderer.domElement);
+
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  const finalizeTex = (canvas) => {
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = Math.min(8, maxAnisotropy);
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  // Continuous 8-Stage Camera Spline (Pulled back for generous side margins)
+  const cameraPosSpline = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.0, 0.0, 9.2),   // 0.00: Stage 1 Hero Portal
+    new THREE.Vector3(0.0, 0.1, 7.4),   // 0.16: Stage 2 Showreel Monitor
+    new THREE.Vector3(0.0, 3.2, 9.8),   // 0.30: Stage 3 3D NLE Timeline
+    new THREE.Vector3(0.0, 0.15, 8.2),  // 0.48: Stage 4 3D Reel & Case Study Deck
+    new THREE.Vector3(0.0, 0.1, 9.4),   // 0.65: Stage 5 Services Matrix
+    new THREE.Vector3(0.0, 0.05, 9.2),  // 0.77: Stage 6 About Slabs
+    new THREE.Vector3(0.0, 0.25, 10.6), // 0.87: Stage 7 Beyond Editing Node Graph
+    new THREE.Vector3(0.0, 0.05, 7.4),  // 1.00: Stage 8 Contact Slate
+  ], false, 'catmullrom', 0.5);
+
+  const cameraLookSpline = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.0, 0.0, 0.0),
+    new THREE.Vector3(0.0, 0.0, 0.0),
+    new THREE.Vector3(0.0, -0.25, 0.0),
+    new THREE.Vector3(0.0, 0.0, 0.2),
+    new THREE.Vector3(0.0, 0.0, 0.0),
+    new THREE.Vector3(0.0, 0.0, 0.0),
+    new THREE.Vector3(0.0, 0.15, 0.0),
+    new THREE.Vector3(0.0, 0.0, 0.0),
+  ], false, 'catmullrom', 0.5);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.88);
+  const keyLight = new THREE.DirectionalLight(0xF1F0ED, 1.15);
+  keyLight.position.set(5, 8, 8);
+  const rimLight = new THREE.DirectionalLight(0x8295A5, 0.95);
+  rimLight.position.set(-6, 4, -5);
+  scene.add(ambientLight, keyLight, rimLight);
+
+  // Stage Groups + Atmospheric Environment Group
+  const envGroup = new THREE.Group();
+  const heroGroup = new THREE.Group();
+  const showreelGroup = new THREE.Group();
+  const timelineGroup = new THREE.Group();
+  const workDeckGroup = new THREE.Group();
+  const servicesGroup = new THREE.Group();
+  const aboutGroup = new THREE.Group();
+  const nodeGroup = new THREE.Group();
+  const contactGroup = new THREE.Group();
+  scene.add(envGroup, heroGroup, showreelGroup, timelineGroup, workDeckGroup, servicesGroup, aboutGroup, nodeGroup, contactGroup);
+
+  let envParticles = null;
+  const envRings = [];
+  let bracketMesh, gridBackMesh, heroTypoMesh;
+  let showreelMesh, playheadGroup, timelinePreviewMesh, contactMesh;
+  const timelineClips = [];
+  const deckCards = [];
+  const serviceMeshes = [];
+  const aboutMeshes = [];
+  const nodeMeshes = [];
+  const nodePulses = [];
+  let interactiveMeshes = [];
+
+  // Texture Generators
+  function makeHeroTypoTex(pal) {
+    const w = 2048, h = 1024;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    const kickerText = 'CHANCHAL SRIVASTAVA — VIDEO EDITOR | CREATIVE TECHNOLOGIST | DEVELOPER';
+    ctx.font = '600 22px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const pillW = Math.min(w - 160, ctx.measureText(kickerText).width + 96);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.strokeStyle = pal.primaryHex;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - pillW / 2, 185, pillW, 56, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.accent2Hex;
+    ctx.fillText(kickerText, w / 2, 221);
+
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.font = '800 108px "Manrope", sans-serif';
+    ctx.fillText('Editing with intention.', w / 2, 375);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '800 108px "Manrope", sans-serif';
+    ctx.fillText('Stories with impact.', w / 2, 505);
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '400 32px "Inter", sans-serif';
+    ctx.fillText('Short-form reels, DaVinci Resolve post-production, and systems engineering.', w / 2, 605);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '500 22px "JetBrains Mono", monospace';
+    ctx.fillText('[ 2.39:1 ANAMORPHIC GATE · SCROLL TO ENTER TIMELINE ]', w / 2, 700);
+    return finalizeTex(c);
+  }
+
+  function makeShowreelTex(pal) {
+    const w = 1600, h = 900;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = pal.primaryHex;
+    ctx.fillRect(0, 0, w, 12);
+    ctx.strokeStyle = pal.cardBorder;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    // Subtle radial monitor glow
+    const grad = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 600);
+    grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '700 26px "JetBrains Mono", monospace';
+    ctx.fillText('● IN POST-PRODUCTION · 16:9 MASTER', w / 2, 230);
+
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.font = '800 78px "Manrope", sans-serif';
+    ctx.fillText('2026 Editing Showreel', w / 2, 360);
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '400 34px "Inter", sans-serif';
+    ctx.fillText('Curating short-form pacing, Fusion motion graphics, and Fairlight sound design.', w / 2, 445);
+
+    // CTA pill
+    ctx.fillStyle = pal.primaryHex;
+    ctx.beginPath();
+    ctx.roundRect(w / 2 - 220, 540, 440, 78, 16);
+    ctx.fill();
+    ctx.fillStyle = pal.inkHex;
+    ctx.font = '800 26px "JetBrains Mono", monospace';
+    ctx.fillText('CLICK TO JUMP TO REELS →', w / 2, 588);
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '500 22px "JetBrains Mono", monospace';
+    ctx.fillText('REC // 24.00 FPS · DAVINCI WIDE GAMUT', w / 2, 790);
+    return finalizeTex(c);
+  }
+
+  function makeClipTex(opts) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 384;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = opts.bg;
+    ctx.fillRect(0, 0, 1024, 384);
+    ctx.fillStyle = opts.accent;
+    ctx.fillRect(0, 0, 1024, 14);
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 1020, 380);
+
+    ctx.fillStyle = opts.accent;
+    ctx.font = '700 26px "JetBrains Mono", monospace';
+    ctx.fillText(opts.stepTag, 36, 68);
+
+    ctx.fillStyle = opts.textMain;
+    ctx.font = '800 46px "Manrope", sans-serif';
+    ctx.fillText(opts.title, 36, 150);
+
+    ctx.fillStyle = opts.muted;
+    ctx.font = '500 28px "Inter", sans-serif';
+    drawWrappedText(ctx, opts.subtitle, 36, 208, 952, 38);
+
+    for (let i = 0; i < 36; i++) {
+      const barH = 14 + Math.abs(Math.sin(i * 0.6)) * 34;
+      ctx.fillStyle = i % 5 === 0 ? opts.accent : 'rgba(255,255,255,0.15)';
+      ctx.fillRect(36 + i * 26, 360 - barH, 12, barH);
+    }
+    return finalizeTex(c);
+  }
+
+  function makeReelCardTex(proj, pal, thumbImg = null) {
+    const w = 900, h = 1600;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (thumbImg) {
+      // Cover-fit thumbnail across the 9:16 card
+      const scale = Math.max(w / thumbImg.width, h / thumbImg.height);
+      const dw = thumbImg.width * scale;
+      const dh = thumbImg.height * scale;
+      ctx.drawImage(thumbImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+
+    // Dark editorial gradient scrim for crisp typography
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0.0, 'rgba(12, 13, 16, 0.72)');
+    grad.addColorStop(0.35, 'rgba(12, 13, 16, 0.15)');
+    grad.addColorStop(0.65, 'rgba(12, 13, 16, 0.55)');
+    grad.addColorStop(1.0, 'rgba(12, 13, 16, 0.96)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.fillRect(0, 0, w, 16);
+    ctx.strokeStyle = pal.cardBorder;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+
+    // Top tag pill
+    ctx.fillStyle = 'rgba(20, 20, 22, 0.85)';
+    ctx.strokeStyle = pal.primaryHex;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(52, 58, 310, 58, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '700 26px "JetBrains Mono", monospace';
+    ctx.fillText(proj.tag || '9:16 · REEL', 78, 96);
+
+    // Center Play Button
+    ctx.fillStyle = 'rgba(20, 20, 22, 0.78)';
+    ctx.strokeStyle = pal.secondaryHex;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2 - 40, 74, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 20, h / 2 - 70);
+    ctx.lineTo(w / 2 + 34, h / 2 - 40);
+    ctx.lineTo(w / 2 - 20, h / 2 - 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bottom title + summary
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.font = '800 54px "Manrope", sans-serif';
+    drawWrappedText(ctx, proj.title, 52, h - 380, w - 104, 66);
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '400 30px "Inter", sans-serif';
+    drawWrappedText(ctx, proj.summary, 52, h - 220, w - 104, 42);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    ctx.fillText('[ CLICK TO PLAY REEL ]', 52, h - 54);
+
+    return finalizeTex(c);
+  }
+
+  function makeCaseStudyCardTex(pal) {
+    const w = 900, h = 1600;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = pal.primaryHex;
+    ctx.fillRect(0, 0, w, 16);
+    ctx.strokeStyle = pal.primaryHex;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '700 26px "JetBrains Mono", monospace';
+    ctx.fillText('CASE STUDY · <24H TURNAROUND', 52, 94);
+
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.font = '800 58px "Manrope", sans-serif';
+    drawWrappedText(ctx, 'Music Promo Reel — Creator Collaboration', 52, 220, w - 104, 72);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(52, 410); ctx.lineTo(w - 52, 410); ctx.stroke();
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '400 32px "Inter", sans-serif';
+    drawWrappedText(
+      ctx,
+      'Original score produced from scratch + DaVinci Resolve Fusion motion graphics, vocal-timed overlays, and Fairlight mix delivered in under 24 hours.',
+      52, 480, w - 104, 48
+    );
+
+    const pills = ['Original Music', 'Fusion FX', 'Fairlight Mix', '<24h Delivery'];
+    let py = 820;
+    ctx.font = '600 28px "JetBrains Mono", monospace';
+    pills.forEach((p) => {
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = pal.primaryHex;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(52, py, w - 104, 76, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = pal.secondaryHex;
+      ctx.fillText(`→  ${p}`, 84, py + 48);
+      py += 98;
+    });
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.beginPath();
+    ctx.roundRect(52, h - 150, w - 104, 86, 16);
+    ctx.fill();
+    ctx.fillStyle = pal.inkHex;
+    ctx.textAlign = 'center';
+    ctx.font = '800 28px "JetBrains Mono", monospace';
+    ctx.fillText('OPEN FULL CASE STUDY →', w / 2, h - 97);
+
+    return finalizeTex(c);
+  }
+
+  function makeInfoCardTex(item, pal, footerLabel = '') {
+    const w = 1024, h = 640;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = pal.primaryHex;
+    ctx.fillRect(0, 0, w, 14);
+    ctx.strokeStyle = pal.cardBorder;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '700 24px "JetBrains Mono", monospace';
+    ctx.fillText(item.tag, 48, 72);
+
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.font = '800 48px "Manrope", sans-serif';
+    ctx.fillText(item.title, 48, 152);
+
+    if (item.sub) {
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = '600 28px "Inter", sans-serif';
+      ctx.fillText(item.sub, 48, 204);
+    }
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(48, 236); ctx.lineTo(w - 48, 236); ctx.stroke();
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '400 32px "Inter", sans-serif';
+    drawWrappedText(ctx, item.desc, 48, 298, w - 96, 46);
+
+    if (footerLabel) {
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillText(footerLabel, 48, h - 48);
+    }
+    return finalizeTex(c);
+  }
+
+  function makeContactTex(pal) {
+    const w = 1600, h = 960;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = pal.cardBg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = pal.primaryHex;
+    ctx.fillRect(0, 0, w, 16);
+    ctx.fillRect(0, h - 10, w, 10);
+    ctx.strokeStyle = pal.primaryHex;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = '700 25px "JetBrains Mono", monospace';
+    ctx.fillText('● AVAILABLE FOR FREELANCE & CREATOR RETAINERS', 84, 110);
+
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.font = '800 76px "Manrope", sans-serif';
+    ctx.fillText('Let’s cut or build', 84, 240);
+    ctx.fillStyle = pal.primaryHex;
+    ctx.fillText('something unforgettable.', 84, 332);
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '400 34px "Inter", sans-serif';
+    ctx.fillText('chanchalsrivastava309@gmail.com  ·  @kangaru_real (IG / YT)', 84, 420);
+
+    ctx.fillStyle = pal.primaryHex;
+    ctx.beginPath();
+    ctx.roundRect(84, 520, 560, 96, 18);
+    ctx.fill();
+    ctx.fillStyle = pal.inkHex;
+    ctx.font = '800 30px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('OPEN ENQUIRY FORM & LINKS →', 364, 578);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = pal.mutedHex;
+    ctx.font = '500 24px "JetBrains Mono", monospace';
+    ctx.fillText('CHANCHAL SRIVASTAVA · EDITED IN DAVINCI RESOLVE', 84, 830);
+    return finalizeTex(c);
+  }
+
+  function buildScene() {
+    const pal = PALETTES[state.theme];
+    scene.background = new THREE.Color(pal.bg);
+    scene.fog = new THREE.FogExp2(pal.fog, 0.03);
+    rimLight.color = new THREE.Color(pal.primary);
+
+    [envGroup, heroGroup, showreelGroup, timelineGroup, workDeckGroup, servicesGroup, aboutGroup, nodeGroup, contactGroup].forEach((g) => {
+      while (g.children.length) g.remove(g.children[0]);
+    });
+    envRings.length = 0;
+    envParticles = null;
+    timelineClips.length = 0;
+    deckCards.length = 0;
+    serviceMeshes.length = 0;
+    aboutMeshes.length = 0;
+    nodeMeshes.length = 0;
+    nodePulses.length = 0;
+    interactiveMeshes = [];
+
+    // 0. ATMOSPHERIC STUDIO ENVIRONMENT (Nebula Glow, Bokeh Particles, Horizon Grid & Depth Rings)
+    const glowCan = document.createElement('canvas');
+    glowCan.width = 1024; glowCan.height = 512;
+    const glCtx = glowCan.getContext('2d');
+    const g1 = glCtx.createRadialGradient(280, 220, 10, 280, 220, 340);
+    g1.addColorStop(0, `${pal.primaryHex}38`);
+    g1.addColorStop(1, 'rgba(0,0,0,0)');
+    glCtx.fillStyle = g1;
+    glCtx.fillRect(0, 0, 1024, 512);
+    const g2 = glCtx.createRadialGradient(760, 300, 10, 760, 300, 360);
+    g2.addColorStop(0, `${pal.accent2Hex}2E`);
+    g2.addColorStop(1, 'rgba(0,0,0,0)');
+    glCtx.fillStyle = g2;
+    glCtx.fillRect(0, 0, 1024, 512);
+
+    const backdropGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(54, 28),
+      new THREE.MeshBasicMaterial({ map: finalizeTex(glowCan), transparent: true, depthWrite: false })
+    );
+    backdropGlow.position.set(0, 0.5, -24);
+    envGroup.add(backdropGlow);
+
+    const gridFloor = new THREE.GridHelper(64, 42, pal.primary, 0x252A36);
+    gridFloor.position.set(0, -3.9, -6);
+    gridFloor.material.transparent = true;
+    gridFloor.material.opacity = 0.22;
+    envGroup.add(gridFloor);
+
+    // Soft circular particle sprite
+    const ptCan = document.createElement('canvas');
+    ptCan.width = 64; ptCan.height = 64;
+    const ptCtx = ptCan.getContext('2d');
+    const ptGrad = ptCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    ptGrad.addColorStop(0, '#ffffff');
+    ptGrad.addColorStop(0.4, `${pal.primaryHex}AA`);
+    ptGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ptCtx.fillStyle = ptGrad;
+    ptCtx.fillRect(0, 0, 64, 64);
+
+    const ptCount = 380;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.random() - 0.5) * 34;
+      ptPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      ptPos[i * 3 + 2] = -28 + Math.random() * 34;
+    }
+    const ptGeo = new THREE.BufferGeometry();
+    ptGeo.setAttribute('position', new THREE.BufferAttribute(ptPos, 3));
+    envParticles = new THREE.Points(
+      ptGeo,
+      new THREE.PointsMaterial({
+        map: finalizeTex(ptCan),
+        size: 0.22,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    envGroup.add(envParticles);
+
+    [-12, -17, -22].forEach((zPos, idx) => {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(6.5 + idx * 2.4, 0.018, 8, 96),
+        new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? pal.primary : pal.accent2, transparent: true, opacity: 0.16 })
+      );
+      ring.position.set(0, 0.2, zPos);
+      envGroup.add(ring);
+      envRings.push(ring);
+    });
+
+    const sideMat = new THREE.MeshStandardMaterial({ color: 0x161619, roughness: 0.4 });
+
+    // 1. HERO PORTAL
+    const gCan = document.createElement('canvas');
+    gCan.width = 2048; gCan.height = 1024;
+    const gCtx = gCan.getContext('2d');
+    gCtx.strokeStyle = `${pal.primaryHex}55`;
+    gCtx.lineWidth = 3;
+    gCtx.strokeRect(72, 72, 1904, 880);
+    gCtx.beginPath();
+    gCtx.moveTo(706, 72); gCtx.lineTo(706, 952);
+    gCtx.moveTo(1342, 72); gCtx.lineTo(1342, 952);
+    gCtx.moveTo(72, 364); gCtx.lineTo(1976, 364);
+    gCtx.moveTo(72, 660); gCtx.lineTo(1976, 660);
+    gCtx.stroke();
+
+    gridBackMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.6, 5.4),
+      new THREE.MeshBasicMaterial({ map: finalizeTex(gCan), transparent: true, opacity: 0.9 })
+    );
+    gridBackMesh.position.set(0, 0, -2.0);
+    heroGroup.add(gridBackMesh);
+
+    heroTypoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.6, 4.8),
+      new THREE.MeshBasicMaterial({ map: makeHeroTypoTex(pal), transparent: true, depthWrite: false })
+    );
+    heroGroup.add(heroTypoMesh);
+
+    const bCan = document.createElement('canvas');
+    bCan.width = 2048; bCan.height = 1024;
+    const bCtx = bCan.getContext('2d');
+    bCtx.strokeStyle = pal.secondaryHex;
+    bCtx.lineWidth = 7;
+    const arm = 96;
+    bCtx.beginPath(); bCtx.moveTo(180, 180 + arm); bCtx.lineTo(180, 180); bCtx.lineTo(180 + arm, 180); bCtx.stroke();
+    bCtx.beginPath(); bCtx.moveTo(1868 - arm, 180); bCtx.lineTo(1868, 180); bCtx.lineTo(1868, 180 + arm); bCtx.stroke();
+    bCtx.beginPath(); bCtx.moveTo(180, 844 - arm); bCtx.lineTo(180, 844); bCtx.lineTo(180 + arm, 844); bCtx.stroke();
+    bCtx.beginPath(); bCtx.moveTo(1868 - arm, 844); bCtx.lineTo(1868, 844); bCtx.lineTo(1868, 844 - arm); bCtx.stroke();
+
+    bracketMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.6, 4.3),
+      new THREE.MeshBasicMaterial({ map: finalizeTex(bCan), transparent: true, depthWrite: false })
+    );
+    bracketMesh.position.set(0, 0, 2.2);
+    heroGroup.add(bracketMesh);
+
+    // 2. SHOWREEL MONITOR
+    const showreelMat = new THREE.MeshStandardMaterial({ map: makeShowreelTex(pal), roughness: 0.25, transparent: true });
+    showreelMesh = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.26, 0.12), [sideMat, sideMat, sideMat, sideMat, showreelMat, sideMat]);
+    showreelMesh.userData = { type: 'showreel', faceMat: showreelMat };
+    showreelGroup.add(showreelMesh);
+    interactiveMeshes.push(showreelMesh);
+
+    // 3. 3D NLE TIMELINE + REAL iron-man-davinci.png TEXTURE
+    const deckMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(13.6, 0.16, 4.6),
+      new THREE.MeshStandardMaterial({ color: 0x161619, roughness: 0.72, metalness: 0.25 })
+    );
+    deckMesh.position.set(0, -0.55, 0);
+    timelineGroup.add(deckMesh);
+
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load('assets/workflow/iron-man-davinci.png', (wfTex) => {
+      wfTex.anisotropy = Math.min(8, maxAnisotropy);
+      const wfMat = new THREE.MeshStandardMaterial({ map: wfTex, roughness: 0.3 });
+      timelinePreviewMesh = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.8, 0.1), [sideMat, sideMat, sideMat, sideMat, wfMat, sideMat]);
+      timelinePreviewMesh.position.set(0, 1.45, -2.55);
+      timelinePreviewMesh.rotation.x = 0.08;
+      timelinePreviewMesh.userData = { type: 'timeline-lightbox' };
+      timelineGroup.add(timelinePreviewMesh);
+      interactiveMeshes.push(timelinePreviewMesh);
+    });
+
+    const clipSpecs = [
+      { x: -3.5, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '01 // WORKFLOW', title: '01 ASSEMBLY & PACING', subtitle: 'Stringout, selects & rhythm-first cut.' },
+      { x: -0.1, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '02 // WORKFLOW', title: '02 MOTION & CAPTIONS', subtitle: 'Fusion callouts & vocal-timed type.' },
+      { x: 3.3, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '03 // WORKFLOW', title: '03 COLOR & FAIRLIGHT', subtitle: 'Node grading & balanced SFX/dialogue.' },
+      { x: -2.2, w: 4.5, h: 0.34, d: 1.05, z: -1.35, bg: pal.clipAdj, stepTag: 'V2 · ADJUSTMENT', title: 'IRON MAN TIMELINE', subtitle: 'Click screenshot above to inspect full-res.' },
+      { x: 2.6, w: 4.5, h: 0.34, d: 1.05, z: 1.35, bg: pal.clipAudio, stepTag: 'A1 · FAIRLIGHT BUS', title: 'BEAT-SYNCED AUDIO', subtitle: 'Layered risers, foley & loudness.' },
+    ];
+    clipSpecs.forEach((spec) => {
+      const topMat = new THREE.MeshStandardMaterial({
+        map: makeClipTex({ bg: spec.bg, accent: pal.primaryHex, textMain: pal.secondaryHex, muted: pal.mutedHex, stepTag: spec.stepTag, title: spec.title, subtitle: spec.subtitle }),
+        roughness: 0.3,
+        emissive: pal.primary,
+        emissiveIntensity: 0.06,
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+      mesh.position.set(spec.x, -0.22, spec.z);
+      timelineGroup.add(mesh);
+      timelineClips.push({ mesh, topMat, baseY: -0.22, minX: spec.x - spec.w / 2, maxX: spec.x + spec.w / 2 });
+    });
+
+    playheadGroup = new THREE.Group();
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.22, 4.7),
+      new THREE.MeshStandardMaterial({ color: pal.playhead, emissive: pal.playhead, emissiveIntensity: 0.45 })
+    );
+    cap.position.y = 1.05;
+    playheadGroup.add(cap);
+    const blade = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.65, 1.65),
+      new THREE.MeshBasicMaterial({ color: pal.playhead, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+    );
+    blade.rotation.y = Math.PI / 2;
+    blade.position.y = 0.25;
+    playheadGroup.add(blade);
+    timelineGroup.add(playheadGroup);
+
+    // 4. SELECTED WORK (3 REAL 9:16 REELS + 1 CASE STUDY CARD)
+    const reelGeo = new THREE.BoxGeometry(2.35, 4.18, 0.09);
+    PROJECTS.forEach((proj, idx) => {
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: makeReelCardTex(proj, pal, null),
+        roughness: 0.25,
+        transparent: true,
+      });
+      const card = new THREE.Mesh(reelGeo, [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat]);
+      card.userData = { type: 'reel-card', project: proj, faceMat, index: idx };
+      workDeckGroup.add(card);
+      deckCards.push(card);
+      interactiveMeshes.push(card);
+
+      // Load real YouTube 9:16 poster onto the 3D card face
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        faceMat.map = makeReelCardTex(proj, pal, img);
+        faceMat.needsUpdate = true;
+      };
+      img.src = `https://i.ytimg.com/vi/${encodeURIComponent(proj.youtubeId)}/oar2.jpg`;
+    });
+
+    const csMat = new THREE.MeshStandardMaterial({ map: makeCaseStudyCardTex(pal), roughness: 0.25, transparent: true });
+    const csCard = new THREE.Mesh(reelGeo, [sideMat, sideMat, sideMat, sideMat, csMat, sideMat]);
+    csCard.userData = { type: 'case-study-card', faceMat: csMat, index: PROJECTS.length };
+    workDeckGroup.add(csCard);
+    deckCards.push(csCard);
+    interactiveMeshes.push(csCard);
+
+    // 5. SERVICES MATRIX (3x2)
+    const svcGeo = new THREE.BoxGeometry(2.65, 1.65, 0.1);
+    SERVICES_DATA.forEach((svc, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(svc, pal, 'SERVICE // DAVINCI RESOLVE'), roughness: 0.28, transparent: true });
+      const mesh = new THREE.Mesh(svcGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
+      mesh.position.set((col - 1) * 2.95, (0.5 - row) * 1.95, -Math.abs(col - 1) * 0.45);
+      mesh.rotation.y = (1 - col) * 0.14;
+      mesh.userData = { faceMat: mat, baseY: mesh.position.y };
+      servicesGroup.add(mesh);
+      serviceMeshes.push(mesh);
+    });
+
+    // 6. ABOUT SLABS (2x1)
+    const abtGeo = new THREE.BoxGeometry(4.1, 2.55, 0.12);
+    ABOUT_DATA.forEach((abt, idx) => {
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(abt, pal, 'ABOUT // CHANCHAL SRIVASTAVA'), roughness: 0.28, transparent: true });
+      const mesh = new THREE.Mesh(abtGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
+      mesh.position.set(idx === 0 ? -2.25 : 2.25, 0, -0.2);
+      mesh.rotation.y = idx === 0 ? 0.14 : -0.14;
+      mesh.userData = { faceMat: mat };
+      aboutGroup.add(mesh);
+      aboutMeshes.push(mesh);
+    });
+
+    // 7. BEYOND EDITING NODE GRAPH
+    const nodeGeo = new THREE.BoxGeometry(2.35, 1.56, 0.14);
+    const pulseGeo = new THREE.SphereGeometry(0.085, 16, 16);
+    const pulseMat = new THREE.MeshBasicMaterial({ color: pal.secondary });
+    const tubeMat = new THREE.MeshBasicMaterial({ color: pal.primary, transparent: true, opacity: 0.52 });
+
+    BEYOND_NODES.forEach((n, idx) => {
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(n, pal, `● ${n.code} // ACTIVE`), roughness: 0.28 });
+      const mesh = new THREE.Mesh(nodeGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
+      mesh.position.copy(n.pos);
+      mesh.userData = { basePos: n.pos.clone(), index: idx };
+      nodeGroup.add(mesh);
+      nodeMeshes.push(mesh);
+    });
+
+    for (let i = 0; i < BEYOND_NODES.length - 1; i++) {
+      const p0 = BEYOND_NODES[i].pos.clone().add(new THREE.Vector3(1.2, 0, 0));
+      const p3 = BEYOND_NODES[i + 1].pos.clone().add(new THREE.Vector3(-1.2, 0, 0));
+      const curve = new THREE.CubicBezierCurve3(p0, p0.clone().add(new THREE.Vector3(0.9, 0.45, 0.3)), p3.clone().add(new THREE.Vector3(-0.9, -0.45, -0.3)), p3);
+      nodeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.028, 8, false), tubeMat));
+      const pulse = new THREE.Mesh(pulseGeo, pulseMat);
+      nodeGroup.add(pulse);
+      nodePulses.push({ mesh: pulse, curve, offset: i * 0.33 });
+    }
+
+    // 8. CONTACT SLATE
+    const contactMat = new THREE.MeshStandardMaterial({ map: makeContactTex(pal), roughness: 0.24, transparent: true });
+    contactMesh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.12, 0.12), [sideMat, sideMat, sideMat, sideMat, contactMat, sideMat]);
+    contactMesh.userData = { type: 'contact-slate', faceMat: contactMat };
+    contactGroup.add(contactMesh);
+    interactiveMeshes.push(contactMesh);
+  }
+
+  buildScene();
+
+  // Raycasting
+  const raycaster = new THREE.Raycaster();
+  window.addEventListener('mousemove', (e) => {
+    state.mouse.targetX = (e.clientX / window.innerWidth) * 2 - 1;
+    state.mouse.targetY = -(e.clientY / window.innerHeight) * 2 + 1;
+    state.ndc.set(state.mouse.targetX, state.mouse.targetY);
+  }, { passive: true });
+
+  window.addEventListener('click', (e) => {
+    if (e.target.closest('header') || e.target.closest('dialog') || e.target.closest('[data-modal]')) return;
+    state.ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(state.ndc, camera);
+    const visibleTargets = interactiveMeshes.filter((m) => m.parent && m.parent.visible);
+    const hits = raycaster.intersectObjects(visibleTargets, false);
+    if (!hits.length) return;
+
+    const hit = hits[0].object.userData;
+    if (hit.type === 'showreel') glideTo(0.45);
+    else if (hit.type === 'timeline-lightbox') onOpenLightbox?.();
+    else if (hit.type === 'reel-card') onOpenVideo?.(hit.project);
+    else if (hit.type === 'case-study-card') onOpenCaseStudy?.();
+    else if (hit.type === 'contact-slate') onOpenContact?.();
+  });
+
+  function updateRawScroll() {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    state.rawProgress = maxScroll > 0 ? THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1) : 0;
+  }
+  window.addEventListener('scroll', updateRawScroll, { passive: true });
+  updateRawScroll();
+
+  function glideTo(targetP) {
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: THREE.MathUtils.clamp(targetP, 0, 1) * maxScroll, behavior: 'smooth' });
+  }
+
+  // Animation Loop
+  const clock = new THREE.Clock();
+  const scrollBarEl = document.getElementById('scroll-progress-bar');
+  const scrollLabelEl = document.getElementById('scroll-cue-label');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getElapsedTime();
+    const damp = reducedMotion ? 1 : 1 - Math.exp(-9.5 * dt);
+    const mouseDamp = 1 - Math.exp(-7 * dt);
+
+    state.masterProgress = THREE.MathUtils.lerp(state.masterProgress, state.rawProgress, damp);
+    if (Math.abs(state.rawProgress - state.masterProgress) < 0.00004) state.masterProgress = state.rawProgress;
+
+    state.mouse.x = THREE.MathUtils.lerp(state.mouse.x, state.mouse.targetX, mouseDamp);
+    state.mouse.y = THREE.MathUtils.lerp(state.mouse.y, state.mouse.targetY, mouseDamp);
+
+    const p = state.masterProgress;
+    if (scrollBarEl) scrollBarEl.style.width = `${(p * 100).toFixed(1)}%`;
+    if (scrollLabelEl) {
+      let label = STAGE_LABELS[0][1];
+      for (const [minP, text] of STAGE_LABELS) {
+        if (p >= minP) label = text;
+      }
+      scrollLabelEl.textContent = label;
+    }
+
+    raycaster.setFromCamera(state.ndc, camera);
+    const visibleTargets = interactiveMeshes.filter((m) => m.parent && m.parent.visible);
+    const hits = raycaster.intersectObjects(visibleTargets, false);
+    const hitObj = hits.length ? hits[0].object : null;
+    if (hitObj !== state.hoveredObj) {
+      state.hoveredObj = hitObj;
+      document.body.style.cursor = hitObj ? 'pointer' : 'default';
+    }
+
+    // Stage 1: Hero (0.00 -> 0.14)
+    const s1 = THREE.MathUtils.clamp(p / 0.14, 0, 1);
+    heroGroup.visible = p < 0.16;
+    if (bracketMesh && gridBackMesh && heroTypoMesh) {
+      bracketMesh.position.z = 2.2 + s1 * 7.5;
+      bracketMesh.scale.setScalar(1 + s1 * 1.4);
+      bracketMesh.material.opacity = THREE.MathUtils.clamp(1 - Math.max(0, (s1 - 0.5) * 2.2), 0, 1);
+      heroTypoMesh.position.z = s1 * 5.8;
+      heroTypoMesh.scale.setScalar(1 + s1 * 0.95);
+      heroTypoMesh.material.opacity = THREE.MathUtils.clamp(1 - Math.max(0, (s1 - 0.42) * 1.9), 0, 1);
+      gridBackMesh.position.z = THREE.MathUtils.lerp(-2.0, 0, s1);
+      gridBackMesh.position.y = THREE.MathUtils.lerp(0, -0.55, s1);
+      gridBackMesh.rotation.x = THREE.MathUtils.lerp(0, -Math.PI / 2, s1);
+      gridBackMesh.material.opacity = THREE.MathUtils.clamp(0.9 - Math.max(0, (s1 - 0.7) * 3.2), 0, 0.9);
+    }
+
+    // Stage 2: Showreel Monitor (0.11 -> 0.27)
+    const srIn = THREE.MathUtils.smoothstep(p, 0.10, 0.16);
+    const srOut = THREE.MathUtils.smoothstep(p, 0.22, 0.28);
+    showreelGroup.visible = srIn > 0.005 && srOut < 0.995;
+    if (showreelMesh) {
+      showreelGroup.position.z = THREE.MathUtils.lerp(-5.0, 1.2, srIn) + srOut * 5.5;
+      showreelGroup.rotation.y = state.mouse.x * 0.1;
+      showreelGroup.rotation.x = -state.mouse.y * 0.06;
+      const sc = Math.max(0.01, srIn * (state.hoveredObj === showreelMesh ? 1.03 : 1));
+      showreelMesh.scale.setScalar(sc);
+      showreelMesh.userData.faceMat.opacity = srIn * (1 - srOut);
+    }
+
+    // Stage 3: NLE Timeline (0.24 -> 0.43)
+    const tlIn = THREE.MathUtils.smoothstep(p, 0.23, 0.29);
+    const tlOut = THREE.MathUtils.smoothstep(p, 0.38, 0.44);
+    const tlScrub = THREE.MathUtils.clamp((p - 0.25) / 0.15, 0, 1);
+    timelineGroup.visible = tlIn > 0.005 && tlOut < 0.995;
+    timelineGroup.position.y = THREE.MathUtils.lerp(-2.4, 0, tlIn) - tlOut * 3.4;
+    timelineGroup.position.z = THREE.MathUtils.lerp(-3.5, 0, tlIn) - tlOut * 2.2;
+    timelineGroup.rotation.x = THREE.MathUtils.lerp(0.35, 0.14, tlIn);
+    const playheadX = THREE.MathUtils.lerp(-5.4, 5.4, tlScrub);
+    if (playheadGroup) playheadGroup.position.x = playheadX;
+    timelineClips.forEach((clip) => {
+      const hit = playheadX >= clip.minX && playheadX <= clip.maxX;
+      clip.mesh.position.y = THREE.MathUtils.lerp(clip.mesh.position.y, hit ? clip.baseY + 0.3 : clip.baseY, damp);
+      clip.topMat.emissiveIntensity = THREE.MathUtils.lerp(clip.topMat.emissiveIntensity, hit ? 0.38 : 0.06, damp);
+    });
+
+    // Stage 4: 9:16 Reel Deck & Case Study (0.40 -> 0.61)
+    const wkIn = THREE.MathUtils.smoothstep(p, 0.39, 0.45);
+    const wkOut = THREE.MathUtils.smoothstep(p, 0.56, 0.62);
+    const deckCursor = THREE.MathUtils.clamp((p - 0.42) / 0.16, 0, 1) * (deckCards.length - 1);
+    workDeckGroup.visible = wkIn > 0.005 && wkOut < 0.995;
+    deckCards.forEach((card, idx) => {
+      const rel = idx - deckCursor;
+      const absRel = Math.abs(rel);
+      const isHov = state.hoveredObj === card;
+      card.position.lerp(new THREE.Vector3(rel * 1.95, -absRel * 0.12 + (isHov ? 0.08 : 0) + wkOut * 1.6, 2.0 - absRel * 1.5 - wkOut * 5.0), damp);
+      card.rotation.y = THREE.MathUtils.lerp(card.rotation.y, -rel * 0.24 + state.mouse.x * 0.1, damp);
+      card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, -state.mouse.y * 0.07, damp);
+      const sc = Math.max(0.01, wkIn * THREE.MathUtils.clamp(1.04 - absRel * 0.14, 0.66, 1.04) * (isHov ? 1.03 : 1) * (1 - wkOut * 0.35));
+      card.scale.setScalar(sc);
+      card.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.28, 0.24, 1) * wkIn * (1 - wkOut);
+    });
+
+    // Stage 5: Services Matrix (0.58 -> 0.74)
+    const svIn = THREE.MathUtils.smoothstep(p, 0.57, 0.63);
+    const svOut = THREE.MathUtils.smoothstep(p, 0.69, 0.75);
+    servicesGroup.visible = svIn > 0.005 && svOut < 0.995;
+    servicesGroup.position.z = THREE.MathUtils.lerp(-5.5, 0.2, svIn) + svOut * 5.5;
+    servicesGroup.rotation.y = state.mouse.x * 0.1;
+    servicesGroup.rotation.x = -state.mouse.y * 0.06;
+    serviceMeshes.forEach((m, idx) => {
+      m.position.y = m.userData.baseY + Math.sin(elapsed * 1.2 + idx * 0.7) * 0.04;
+      m.scale.setScalar(Math.max(0.01, svIn * (1 - svOut * 0.2)));
+      m.userData.faceMat.opacity = svIn * (1 - svOut);
+    });
+
+    // Stage 6: About Slabs (0.71 -> 0.84)
+    const abIn = THREE.MathUtils.smoothstep(p, 0.70, 0.76);
+    const abOut = THREE.MathUtils.smoothstep(p, 0.80, 0.85);
+    aboutGroup.visible = abIn > 0.005 && abOut < 0.995;
+    aboutGroup.position.z = THREE.MathUtils.lerp(-5.0, 0.6, abIn) + abOut * 5.5;
+    aboutGroup.rotation.y = state.mouse.x * 0.1;
+    aboutMeshes.forEach((m) => {
+      m.scale.setScalar(Math.max(0.01, abIn * (1 - abOut * 0.2)));
+      m.userData.faceMat.opacity = abIn * (1 - abOut);
+    });
+
+    // Stage 7: Beyond Editing Node Graph (0.81 -> 0.94)
+    const ndIn = THREE.MathUtils.smoothstep(p, 0.80, 0.86);
+    const ndOut = THREE.MathUtils.smoothstep(p, 0.89, 0.95);
+    nodeGroup.visible = ndIn > 0.005 && ndOut < 0.995;
+    nodeGroup.position.z = THREE.MathUtils.lerp(-5.5, 0.35, ndIn) + ndOut * 6.0;
+    nodeGroup.rotation.y = state.mouse.x * 0.12;
+    nodeGroup.rotation.x = -state.mouse.y * 0.06;
+    nodeMeshes.forEach((m, idx) => {
+      m.position.y = m.userData.basePos.y + Math.sin(elapsed * 1.45 + idx * 1.15) * 0.06;
+      m.scale.setScalar(Math.max(0.01, ndIn * (1 - ndOut * 0.2)));
+    });
+    nodePulses.forEach((po) => {
+      po.mesh.position.copy(po.curve.getPointAt((elapsed * 0.48 + po.offset) % 1));
+    });
+
+    // Stage 8: Contact Slate (0.90 -> 1.00)
+    const ctIn = THREE.MathUtils.smoothstep(p, 0.89, 0.96);
+    contactGroup.visible = ctIn > 0.005;
+    if (contactMesh) {
+      contactGroup.position.z = THREE.MathUtils.lerp(-6.0, 0.2, ctIn);
+      contactGroup.position.y = Math.sin(elapsed * 1.2) * 0.03;
+      contactGroup.rotation.y = state.mouse.x * 0.08;
+      contactGroup.rotation.x = -state.mouse.y * 0.05;
+      const sc = Math.max(0.01, ctIn * (state.hoveredObj === contactMesh ? 1.03 : 1.0));
+      contactMesh.scale.setScalar(sc);
+      contactMesh.userData.faceMat.opacity = ctIn;
+    }
+
+    // Ambient Environment Motion
+    if (envParticles) {
+      envParticles.rotation.y = elapsed * 0.015 + p * 0.35;
+      envParticles.position.y = Math.sin(elapsed * 0.25) * 0.25;
+    }
+    envRings.forEach((ring, idx) => {
+      ring.rotation.z = elapsed * (idx % 2 === 0 ? 0.04 : -0.03) + p * 0.8;
+      ring.rotation.x = Math.sin(elapsed * 0.18 + idx) * 0.08;
+    });
+
+    // Responsive Portrait Camera Scaling + Catmull-Rom Flight
+    const aspect = window.innerWidth / window.innerHeight;
+    const portraitDist = aspect < 1.0 ? Math.min(2.65, 1.38 / Math.max(aspect, 0.42)) : 1.0;
+    const baseFov = aspect < 1.0 ? 54 : 45;
+    const targetFov = baseFov + Math.sin(p * Math.PI * 2) * 2.0;
+    if (Math.abs(camera.fov - targetFov) > 0.02) {
+      camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, damp);
+      camera.updateProjectionMatrix();
+    }
+
+    const splinePos = cameraPosSpline.getPoint(p);
+    const splineLook = cameraLookSpline.getPoint(p);
+    camera.position.set(
+      splinePos.x + state.mouse.x * 0.35,
+      splinePos.y + state.mouse.y * 0.25,
+      splinePos.z * portraitDist
+    );
+    camera.lookAt(splineLook.x + state.mouse.x * 0.1, splineLook.y + state.mouse.y * 0.07, splineLook.z);
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    updateRawScroll();
+  });
+
+  updateRawScroll();
+  animate();
+
+  return {
+    setTheme(theme) {
+      state.theme = theme === 'cyber' ? 'cyber' : 'davinci';
+      buildScene();
+    },
+    glideTo,
+  };
+}

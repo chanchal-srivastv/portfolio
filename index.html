@@ -26,377 +26,310 @@
     } catch (e) {}
   </script>
 
-  <!-- Fonts: Manrope (Headings), Inter (Body), JetBrains Mono (Technical Metadata) -->
+  <!-- Tailwind CSS & Three.js r128 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Fonts: Manrope, Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/tokens.css?v=5" />
-  <link rel="stylesheet" href="css/reset.css?v=5" />
-  <link rel="stylesheet" href="css/layout.css?v=5" />
-  <link rel="stylesheet" href="css/components.css?v=5" />
-  <link rel="stylesheet" href="css/animations.css?v=5" />
+  <link rel="stylesheet" href="css/tokens.css?v=6" />
+  <link rel="stylesheet" href="css/animations.css?v=6" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Manrope', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: auto; background-color: var(--bg-canvas); }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+    #webgl-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: auto;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+    .glass-panel {
+      background: var(--header-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+    dialog.stage-modal {
+      margin: auto;
+      padding: 0;
+      max-width: min(92vw, 720px);
+      width: 100%;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    dialog.stage-modal--wide {
+      max-width: min(94vw, 1120px);
+    }
+    dialog.stage-modal::backdrop {
+      background: rgba(8, 10, 14, 0.82);
+      backdrop-filter: blur(8px);
+    }
+    #toast-pill { transition: opacity 0.3s ease, transform 0.3s ease; }
+    #sections-menu[hidden] { display: none !important; }
+  </style>
 </head>
-<body>
-  <div class="ambient-overlay" aria-hidden="true"></div>
+<body class="antialiased selection:bg-[var(--accent)] selection:text-[var(--cta-ink)]">
 
+  <!-- Once-per-session Scissor-Cut Intro Curtain -->
   <div id="intro-curtain" class="intro-curtain" aria-hidden="true" title="Click to skip">
     <div class="intro-half intro-half--top"></div>
     <div class="intro-half intro-half--bottom"></div>
     <div class="intro-cut-line"></div>
     <svg class="intro-scissors" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Top Blade + Handle -->
       <g class="scissor-blade-top">
         <path d="M36 40 L74 36 L68 41 L36 42 Z" fill="var(--text-primary)" />
         <line x1="22" y1="30" x2="38" y2="40" stroke="var(--text-primary)" stroke-width="2.5" stroke-linecap="round" />
         <circle cx="15" cy="25" r="7.5" stroke="var(--accent)" stroke-width="2.5" />
       </g>
-      <!-- Bottom Blade + Handle -->
       <g class="scissor-blade-bottom">
         <path d="M36 40 L74 44 L68 39 L36 38 Z" fill="var(--text-secondary)" />
         <line x1="22" y1="50" x2="38" y2="40" stroke="var(--text-secondary)" stroke-width="2.5" stroke-linecap="round" />
         <circle cx="15" cy="55" r="7.5" stroke="var(--accent)" stroke-width="2.5" />
       </g>
-      <!-- Pivot Screw -->
       <circle cx="38" cy="40" r="2.5" fill="var(--accent)" />
     </svg>
   </div>
 
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <!-- Fixed Interactive 3D WebGL Canvas -->
+  <div id="webgl-stage"></div>
+  <div class="film-grain"></div>
 
-  <header class="site-header" role="banner">
-    <div class="header-inner">
-      <a class="brand" href="#hero" aria-label="Home">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span>Chanchal Srivastava</span>
-      </a>
+  <!-- Minimal Top Header: Brand + Sections Jump Pill + DaVinci/Cyber Toggle -->
+  <header class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 lg:px-8 pt-3 sm:pt-5 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 pointer-events-auto">
+      <button type="button" data-glide="0.0" class="glass-panel rounded-2xl px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3 hover:border-[var(--accent)] text-left min-w-0">
+        <span class="w-2 h-2 rounded-full bg-[var(--accent)] shrink-0"></span>
+        <div class="min-w-0">
+          <div class="font-display text-xs sm:text-base font-bold tracking-tight text-[var(--text-primary)] leading-none truncate">
+            Chanchal Srivastava
+          </div>
+          <div class="hidden sm:block text-[11px] font-mono text-[var(--text-muted)] mt-1">
+            Video Editor · Creative Technologist · Developer
+          </div>
+        </div>
+      </button>
 
-      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
-        <ul>
-          <li><a href="#showreel">Showreel</a></li>
-          <li><a href="#work">Work</a></li>
-          <li><a href="#services">Services</a></li>
-          <li><a href="#workflow">Workflow</a></li>
-          <li><a href="#about">About</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </nav>
-
-      <div class="header-controls">
-        <span class="timecode-badge" aria-hidden="true">
-          <strong id="timecode-readout">TC 00:00:00:00</strong>
-          <span>24 FPS</span>
-        </span>
-
-        <div class="theme-switcher" role="group" aria-label="Color theme">
-          <button type="button" class="theme-btn" data-theme-choice="davinci" aria-pressed="true">DaVinci</button>
-          <button type="button" class="theme-btn" data-theme-choice="cyber" aria-pressed="false">Cyber</button>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Compact Sections Quick-Jump Menu -->
+        <div class="relative">
+          <button
+            id="sections-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="sections-menu"
+            class="glass-panel rounded-2xl px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-mono font-medium text-[var(--text-primary)] hover:border-[var(--accent)] flex items-center gap-1"
+          >
+            <span>Sections</span>
+            <span class="text-[var(--accent)]">▾</span>
+          </button>
+          <nav
+            id="sections-menu"
+            hidden
+            aria-label="Jump to 3D stage"
+            class="glass-panel absolute right-0 mt-2 w-52 rounded-2xl p-1.5 shadow-2xl flex flex-col gap-0.5 z-50"
+          >
+            <button type="button" data-glide="0.00" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">01 · Hero Portal</button>
+            <button type="button" data-glide="0.16" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">02 · Showreel</button>
+            <button type="button" data-glide="0.30" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">03 · Workflow Timeline</button>
+            <button type="button" data-glide="0.48" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">04 · Work &amp; Case Study</button>
+            <button type="button" data-glide="0.65" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">05 · Services</button>
+            <button type="button" data-glide="0.77" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">06 · About</button>
+            <button type="button" data-glide="0.87" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">07 · Beyond Editing</button>
+            <button type="button" data-glide="0.99" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">08 · Contact</button>
+          </nav>
         </div>
 
-        <button
-          type="button"
-          class="icon-btn replay-intro-btn"
-          aria-label="Replay scissor cut intro"
-          title="Replay scissor cut intro"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="6" cy="6" r="3" />
-            <circle cx="6" cy="18" r="3" />
-            <line x1="20" y1="4" x2="8.12" y2="15.88" />
-            <line x1="14.47" y1="14.48" x2="20" y2="20" />
-            <line x1="8.12" y1="8.12" x2="12" y2="12" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="icon-btn nav-toggle"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-          aria-label="Toggle navigation menu"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="17" x2="20" y2="17" />
-          </svg>
-        </button>
+        <!-- DaVinci / Cyber Theme Switcher -->
+        <div class="glass-panel rounded-2xl p-1 sm:p-1.5 flex items-center gap-0.5 sm:gap-1" role="group" aria-label="Color theme">
+          <button type="button" data-theme-choice="davinci" aria-pressed="true" class="theme-btn px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-medium transition-all">
+            DaVinci
+          </button>
+          <button type="button" data-theme-choice="cyber" aria-pressed="false" class="theme-btn px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-mono font-medium transition-all">
+            Cyber
+          </button>
+        </div>
       </div>
-    </div>
-    <div class="scroll-playhead" aria-hidden="true">
-      <div class="scroll-playhead-bar"></div>
     </div>
   </header>
 
-  <main id="main-content">
-    <!-- 1. HERO -->
-    <section id="hero" class="section-hero" aria-labelledby="hero-heading">
-      <div class="hero-copy">
-        <p class="positioning">Video Editor | Creative Technologist | Developer</p>
-        <h1 id="hero-heading">
-          Editing with intention. Stories with impact.
-        </h1>
-        <p class="hero-intro">
-          I cut short-form content, creator narratives, and promotional edits in DaVinci Resolve—built to hold attention from the first frame.
-        </p>
-        <div class="hero-actions">
-          <a class="cta-primary magnetic-target" href="#work">Explore my work</a>
-          <a class="cta-secondary magnetic-target" href="#contact">Book an edit</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. SHOWREEL -->
-    <section id="showreel" class="section-showreel" aria-labelledby="showreel-heading">
-      <div class="section-header">
-        <h2 id="showreel-heading">Showreel</h2>
-        <p class="section-summary">Selected cuts across short-form social, creator storytelling, and motion graphics.</p>
-      </div>
-      <div class="video-stage video-stage--16x9 video-stage--coming-soon tilt-card">
-        <span class="coming-soon-badge">In Post-Production · 16:9</span>
-        <h3 class="coming-soon-title">2026 Editing Showreel — Coming Soon</h3>
-        <p class="coming-soon-copy">
-          Assembling a tight 60-second highlight reel featuring rhythm-led pacing, DaVinci Resolve Fusion motion graphics, and Fairlight sound design.
-        </p>
-        <a class="cta-secondary magnetic-target" href="#work">Watch featured cuts below</a>
-      </div>
-    </section>
-
-    <!-- 3. SELECTED EDITING WORK -->
-    <section id="work" class="section-work" aria-labelledby="work-heading">
-      <div class="section-header">
-        <h2 id="work-heading">Selected Editing Work</h2>
-        <div class="filter-bar" role="group" aria-label="Filter projects by category"></div>
-      </div>
-
-      <p id="gallery-status" class="sr-only" aria-live="polite">Showing all editing projects.</p>
-
-      <div class="gallery-grid" data-gallery-grid></div>
-    </section>
-
-    <!-- 4. PROJECT CASE STUDIES -->
-    <section id="case-studies" class="section-case-studies" aria-labelledby="case-studies-heading">
-      <div class="section-header">
-        <h2 id="case-studies-heading">Project Case Studies</h2>
-        <p class="section-summary">Detailed breakdowns covering creative intent, pacing decisions, and DaVinci Resolve execution.</p>
-      </div>
-
-      <article class="case-study-preview">
-        <div class="case-study-body">
-          <div class="case-study-head">
-            <h3>Music Promo Reel — Creator Collaboration</h3>
-            <span class="meta-tag">9:16 · Instagram Reel · &lt;24hr Turnaround</span>
-          </div>
-          <div class="case-study-summary">
-            <p>
-              An independent artist approached me with lyrics for an original track and needed a full promotional package — the produced music itself and a vertical Instagram Reel to announce the release. Unlike my personal experiments, this project required delivering both the original score and the finished visual edit from scratch within a single day, balancing the artist's creative vision with platform-ready pacing.
-            </p>
-            <p>
-              I produced the music in full, then built the reel around it in DaVinci Resolve — using custom Fusion motion graphics and text overlays timed to vocal cadence, tight rhythm-driven cuts, and Fairlight sound mixing to ensure the final master hit the right energy for Instagram's feed. The end-to-end ownership (score + edit) meant every transition, title hit, and audio peak was designed as one cohesive piece rather than adapted after the fact.
-            </p>
-            <p>
-              Delivered in under 24 hours from brief to final export, this project showcases the advantage of handling both music production and post-production in a single workflow — zero handoff friction, faster iteration, and a tighter creative result.
-            </p>
-          </div>
-          <a class="text-link" href="work/case-study.html">View full case study</a>
-        </div>
-      </article>
-    </section>
-
-    <!-- 5. SERVICES -->
-    <section id="services" class="section-services" aria-labelledby="services-heading">
-      <div class="section-header">
-        <h2 id="services-heading">Services</h2>
-        <p class="section-summary">Focused post-production for creators, brands, and social-first campaigns.</p>
-      </div>
-      <ul class="services-list">
-        <li class="spotlight-card">
-          <h3>Short-Form Content</h3>
-          <p>Tight, retention-driven edits engineered for vertical feeds without visual clutter.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Instagram Reels</h3>
-          <p>Rhythmic storytelling, clean framing, and platform-native typography.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>YouTube Shorts</h3>
-          <p>Fast opening hooks, clear narrative arcs, and crisp audio leveling.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Social Media Promotional Videos</h3>
-          <p>Concise product and launch edits built to communicate value clearly.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Gaming &amp; Creator Content</h3>
-          <p>Pacing-focused highlights, comedic timing, and momentum-driven cuts.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Captions &amp; Motion Graphics</h3>
-          <p>Custom DaVinci Resolve Fusion titles and legible captions that support the cut.</p>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 6. WORKFLOW -->
-    <section id="workflow" class="section-workflow surface-alt" aria-labelledby="workflow-heading">
-      <div class="section-header">
-        <h2 id="workflow-heading">DaVinci Resolve Workflow</h2>
-        <p class="section-summary">Structured timelines, deliberate color grading, and balanced Fairlight sound design.</p>
-      </div>
-      <div class="workflow-grid">
-        <div class="workflow-steps">
-          <ol class="process-list">
-            <li>
-              <h3>Assembly &amp; Pacing</h3>
-              <p>Stringout, selects, and rhythm-first rough cut before any visual polish.</p>
-            </li>
-            <li>
-              <h3>Motion &amp; Captions</h3>
-              <p>Clean Fusion callouts and legible typography timed to vocal cadence.</p>
-            </li>
-            <li>
-              <h3>Color &amp; Fairlight Sound</h3>
-              <p>Node-based color balancing paired with dialogue clarity, ambience, and subtle SFX.</p>
-            </li>
-          </ol>
-        </div>
-        <div class="workflow-media">
-          <figure>
-            <button type="button" class="workflow-zoom-btn" aria-label="Open full-screen DaVinci Resolve timeline screenshot">
-              <img
-                src="assets/workflow/iron-man-davinci.png"
-                alt="DaVinci Resolve timeline for Iron Man edit showing adjustment clips, compound clips, and audio beat markers"
-                loading="lazy"
-                decoding="async"
-              />
-              <span class="workflow-zoom-pill">Inspect timeline</span>
-            </button>
-            <figcaption>Timeline structure from my Iron Man edit in DaVinci Resolve—layered adjustment clips, compound sequences, and beat-synced audio markers.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. ABOUT -->
-    <section id="about" class="section-about" aria-labelledby="about-heading">
-      <div class="section-header">
-        <h2 id="about-heading">About</h2>
-      </div>
-      <div class="about-grid">
-        <div class="about-block">
-          <h3>Background &amp; Philosophy</h3>
-          <p>
-            I started editing at age 10 in Filmora, cutting my first montages and steadily building a foundation in rhythm, timing, and visual craft. Today I work in DaVinci Resolve, approaching every project by visualizing the complete narrative in my head before opening the timeline—shaping each cut to serve the story and maximize viewer engagement.
-          </p>
-        </div>
-        <div class="about-block">
-          <h3>Technical Perspective</h3>
-          <p>
-            Alongside editing, my background in programming, AI, and cybersecurity shapes a disciplined, systems-minded workflow—keeping projects organized, deliverables reliable, and post-production decisions intentional.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. BEYOND EDITING -->
-    <section id="beyond-editing" class="section-beyond surface-alt" aria-labelledby="beyond-heading">
-      <div class="section-header">
-        <h2 id="beyond-heading">Beyond Editing</h2>
-        <p class="section-summary">Selected technical explorations in AI, security, and software engineering.</p>
-      </div>
-      <ul class="beyond-list">
-        <li class="spotlight-card">
-          <h3>Kangaru AI</h3>
-          <p>A custom voice-activated desktop AI assistant built for hands-free PC control—launching apps, managing files, and continuously reading screen context to answer questions without manual screenshots.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Local AI</h3>
-          <p>A portable, offline AI environment carried on a USB drive, providing reliable local inference and problem-solving without requiring an internet connection.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Cybersecurity Projects</h3>
-          <p>Hands-on experience with Linux, OSINT, and Burp Suite—completing all TryHackMe OSINT rooms and assisting with web penetration testing for a local brand.</p>
-        </li>
-        <li class="spotlight-card">
-          <h3>Programming Experiments</h3>
-          <p>Cross-disciplinary builds in Python, Java, HTML/CSS, and C++ (Arduino), including multiple hardware prototypes presented at a university showcase and ranked top 5 in the state.</p>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 9. CONTACT -->
-    <section id="contact" class="section-contact" aria-labelledby="contact-heading">
-      <div class="section-header">
-        <h2 id="contact-heading">Contact</h2>
-        <p class="section-summary">Available for freelance social-media editing, ongoing creator retainers, and promotional cuts.</p>
-      </div>
-
-      <div class="contact-grid">
-        <div class="contact-links">
-          <ul>
-            <li><a href="mailto:chanchalsrivastava309@gmail.com">chanchalsrivastava309@gmail.com</a></li>
-            <li><a href="https://instagram.com/kangaru_real" target="_blank" rel="noopener noreferrer">Instagram (@kangaru_real)</a></li>
-            <li><a href="https://youtube.com/@kangaru_real" target="_blank" rel="noopener noreferrer">YouTube (@kangaru_real)</a></li>
-          </ul>
-        </div>
-
-        <form class="enquiry-form" action="https://api.web3forms.com/submit" method="POST" data-web3forms>
-          <input type="hidden" name="access_key" value="39ea6454-9cef-4171-989e-1dbf33071d0a" />
-          <input type="hidden" name="subject" value="New Portfolio Enquiry — Chanchal Srivastava" />
-          <input type="checkbox" name="botcheck" class="sr-only" tabindex="-1" autocomplete="off" />
-
-          <div class="form-field">
-            <label for="enquiry-name">Name</label>
-            <input id="enquiry-name" name="name" type="text" autocomplete="name" required />
-          </div>
-          <div class="form-field">
-            <label for="enquiry-email">Email</label>
-            <input id="enquiry-email" name="email" type="email" autocomplete="email" required />
-          </div>
-          <div class="form-field">
-            <label for="enquiry-scope">Project Type</label>
-            <select id="enquiry-scope" name="scope">
-              <option value="reels-shorts">Instagram Reels / YouTube Shorts</option>
-              <option value="promo">Social Promotional Video</option>
-              <option value="creator">Gaming / Creator Content</option>
-              <option value="retainer">Ongoing Editing Retainer</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="enquiry-message">Project Details</label>
-            <textarea id="enquiry-message" name="message" rows="4" required></textarea>
-          </div>
-          <button type="submit" class="cta-primary magnetic-target">Send Enquiry</button>
-          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-  </main>
-
-  <dialog id="workflow-lightbox" class="lightbox-dialog" aria-labelledby="lightbox-title">
-    <div class="lightbox-header">
-      <span id="lightbox-title" class="lightbox-title">DaVinci Resolve Timeline · Iron Man Edit</span>
-      <button type="button" class="icon-btn lightbox-close" aria-label="Close timeline preview">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
-      </button>
+  <!-- Subtle Bottom Scroll Indicator -->
+  <div id="bottom-scroll-cue" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-1.5">
+    <span id="scroll-cue-label" class="text-[10px] font-mono uppercase tracking-[0.22em] text-[var(--text-muted)] text-center whitespace-nowrap">
+      STAGE 01 / 08 · ANAMORPHIC PORTAL
+    </span>
+    <div class="w-28 h-0.5 rounded-full bg-white/10 overflow-hidden">
+      <div id="scroll-progress-bar" class="h-full bg-[var(--accent)] w-0"></div>
     </div>
-    <img
-      class="lightbox-img"
-      src="assets/workflow/iron-man-davinci.png"
-      alt="Full resolution DaVinci Resolve timeline for Iron Man edit"
-    />
+  </div>
+
+  <!-- Non-blocking Toast -->
+  <div id="toast-pill" class="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-full px-4 py-2 text-xs font-mono text-[var(--text-primary)] opacity-0 translate-y-2 pointer-events-none">
+    Copied chanchalsrivastava309@gmail.com to clipboard
+  </div>
+
+  <!-- 1400vh Continuous 3D Scroll Runway -->
+  <main id="master-runway" class="relative w-full h-[1400vh] z-0 pointer-events-none"></main>
+
+  <!-- MODAL 1: Playable 9:16 YouTube Reel Modal -->
+  <dialog id="video-modal" class="stage-modal" data-modal aria-labelledby="video-modal-title">
+    <div class="p-4 sm:p-5 flex items-center justify-between border-b border-[var(--border-subtle)]">
+      <div>
+        <span id="video-modal-tag" class="text-[11px] font-mono text-[var(--accent-text)]">9:16 · REEL</span>
+        <h2 id="video-modal-title" class="font-display text-lg font-bold text-[var(--text-primary)]">Reel Title</h2>
+      </div>
+      <button type="button" data-close-modal class="px-3 py-1.5 rounded-xl text-xs font-mono border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]">✕ Close</button>
+    </div>
+    <div class="p-4 sm:p-6 flex flex-col sm:flex-row gap-5 items-center">
+      <div class="w-full max-w-[260px] aspect-[9/16] bg-black rounded-xl overflow-hidden border border-[var(--border-subtle)] shrink-0">
+        <iframe id="video-modal-iframe" class="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen title="YouTube Reel Player"></iframe>
+      </div>
+      <div class="space-y-3">
+        <p id="video-modal-summary" class="text-sm text-[var(--text-secondary)] leading-relaxed"></p>
+        <p class="text-xs font-mono text-[var(--text-muted)]">Edited in DaVinci Resolve</p>
+      </div>
+    </div>
   </dialog>
 
-  <footer class="site-footer" role="contentinfo">
-    <p>&copy; <span id="footer-year">2026</span> Chanchal Srivastava. Edited in DaVinci Resolve.</p>
-    <div class="footer-links">
-      <a href="#hero">Back to top</a>
+  <!-- MODAL 2: Case Study Modal -->
+  <dialog id="case-study-modal" class="stage-modal" data-modal aria-labelledby="cs-modal-title">
+    <div class="p-4 sm:p-5 flex items-center justify-between border-b border-[var(--border-subtle)]">
+      <div>
+        <span class="text-[11px] font-mono text-[var(--accent-text)]">CASE STUDY · &lt;24H TURNAROUND</span>
+        <h2 id="cs-modal-title" class="font-display text-lg font-bold text-[var(--text-primary)]">Music Promo Reel — Creator Collaboration</h2>
+      </div>
+      <button type="button" data-close-modal class="px-3 py-1.5 rounded-xl text-xs font-mono border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]">✕ Close</button>
     </div>
-  </footer>
+    <div class="p-5 sm:p-6 space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed max-h-[78vh] overflow-y-auto">
+      <p>
+        An independent artist approached me with lyrics for an original track and needed a full promotional package—the produced music itself and a vertical Instagram Reel to announce the release—delivered within a single day.
+      </p>
+      <p>
+        I produced the original score from scratch, then built the visual edit around it in DaVinci Resolve using custom Fusion motion graphics, vocal-timed text overlays, rhythm-driven cuts, and Fairlight sound mixing.
+      </p>
+      <p>
+        Delivered in under 24 hours from brief to final export, handling both music production and post-production in one unified pipeline.
+      </p>
+      <div class="pt-2 flex flex-wrap gap-3">
+        <button type="button" id="cs-play-btn" class="px-4 py-2.5 rounded-xl text-xs font-mono font-semibold bg-[var(--accent)] text-[var(--cta-ink)]">▶ Play Final Reel</button>
+        <a href="work/case-study.html" class="px-4 py-2.5 rounded-xl text-xs font-mono border border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent)]">Open Full Case Study Page →</a>
+      </div>
+    </div>
+  </dialog>
 
-  <script type="module" src="js/main.js?v=5"></script>
+  <!-- MODAL 3: Workflow Timeline Lightbox -->
+  <dialog id="workflow-lightbox" class="stage-modal stage-modal--wide" data-modal aria-labelledby="wf-modal-title">
+    <div class="p-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
+      <span id="wf-modal-title" class="text-xs font-mono text-[var(--accent-text)]">DaVinci Resolve Timeline · Iron Man Edit</span>
+      <button type="button" data-close-modal class="px-3 py-1.5 rounded-xl text-xs font-mono border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]">✕ Close</button>
+    </div>
+    <div class="p-4">
+      <img src="assets/workflow/iron-man-davinci.png" alt="Full resolution DaVinci Resolve timeline for Iron Man edit" class="w-full max-h-[76vh] object-contain rounded-lg border border-[var(--border-subtle)]" />
+    </div>
+  </dialog>
+
+  <!-- MODAL 4: Interactive Contact & Web3Forms Modal -->
+  <dialog id="contact-modal" class="stage-modal" data-modal aria-labelledby="ct-modal-title">
+    <div class="p-4 sm:p-5 flex items-center justify-between border-b border-[var(--border-subtle)]">
+      <div>
+        <span class="text-[11px] font-mono text-[var(--accent-text)]">AVAILABLE FOR FREELANCE &amp; RETAINERS</span>
+        <h2 id="ct-modal-title" class="font-display text-lg font-bold text-[var(--text-primary)]">Start a Project</h2>
+      </div>
+      <button type="button" data-close-modal class="px-3 py-1.5 rounded-xl text-xs font-mono border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]">✕ Close</button>
+    </div>
+    <div class="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-[var(--border-subtle)] bg-black/25">
+        <div>
+          <div class="text-[11px] font-mono text-[var(--text-muted)]">Direct Email &amp; Socials</div>
+          <div class="text-sm font-mono text-[var(--text-primary)]">chanchalsrivastava309@gmail.com</div>
+          <div class="text-xs text-[var(--text-muted)] mt-1">
+            <a href="https://instagram.com/kangaru_real" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--accent-text)]">Instagram (@kangaru_real)</a>
+            ·
+            <a href="https://youtube.com/@kangaru_real" target="_blank" rel="noopener noreferrer" class="underline hover:text-[var(--accent-text)]">YouTube (@kangaru_real)</a>
+          </div>
+        </div>
+        <button type="button" id="copy-email-btn" class="px-3.5 py-2 rounded-xl text-xs font-mono font-semibold bg-[var(--accent)] text-[var(--cta-ink)]">Copy Email</button>
+      </div>
+
+      <form class="space-y-3.5" action="https://api.web3forms.com/submit" method="POST" data-web3forms>
+        <input type="hidden" name="access_key" value="39ea6454-9cef-4171-989e-1dbf33071d0a" />
+        <input type="hidden" name="subject" value="New Portfolio Enquiry — Chanchal Srivastava" />
+        <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <label class="block text-xs font-mono text-[var(--text-muted)]">
+            Name
+            <input name="name" type="text" required class="mt-1 w-full px-3 py-2 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]" />
+          </label>
+          <label class="block text-xs font-mono text-[var(--text-muted)]">
+            Email
+            <input name="email" type="email" required class="mt-1 w-full px-3 py-2 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]" />
+          </label>
+        </div>
+
+        <label class="block text-xs font-mono text-[var(--text-muted)]">
+          Project Type
+          <select name="scope" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#141414] border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]">
+            <option value="reels-shorts">Instagram Reels / YouTube Shorts</option>
+            <option value="promo">Social Promotional Video</option>
+            <option value="creator">Gaming / Creator Content</option>
+            <option value="retainer">Ongoing Editing Retainer</option>
+          </select>
+        </label>
+
+        <label class="block text-xs font-mono text-[var(--text-muted)]">
+          Project Details
+          <textarea name="message" rows="3" required class="mt-1 w-full px-3 py-2 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"></textarea>
+        </label>
+
+        <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-mono font-semibold bg-[var(--accent)] text-[var(--cta-ink)]">Send Enquiry</button>
+        <p id="form-status" class="text-xs font-mono text-[var(--accent-text)] min-h-[1.2em]" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
