@@ -219,48 +219,73 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   let interactiveMeshes = [];
 
   // Texture Generators
-  function makeHeroTypoTex(pal) {
-    const w = 2048, h = 1024;
+  function makeHeroTypoTex(pal, isPortrait) {
+    const w = isPortrait ? 1080 : 2048;
+    const h = isPortrait ? 1350 : 1024;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
 
-    const kickerText = 'CHANCHAL SRIVASTAVA — VIDEO EDITOR | CREATIVE TECHNOLOGIST | DEVELOPER';
-    ctx.font = '600 22px "JetBrains Mono", monospace';
+    const kickerText = isPortrait
+      ? 'VIDEO EDITOR · CREATIVE TECH'
+      : 'CHANCHAL SRIVASTAVA — VIDEO EDITOR | CREATIVE TECHNOLOGIST | DEVELOPER';
+    ctx.font = `600 ${isPortrait ? 26 : 22}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
-    const pillW = Math.min(w - 160, ctx.measureText(kickerText).width + 96);
+    const pillW = Math.min(w - 100, ctx.measureText(kickerText).width + 88);
+    const pillY = isPortrait ? 240 : 185;
 
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
     ctx.strokeStyle = pal.primaryHex;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(w / 2 - pillW / 2, 185, pillW, 56, 28);
+    ctx.roundRect(w / 2 - pillW / 2, pillY, pillW, 58, 29);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = pal.accent2Hex;
-    ctx.fillText(kickerText, w / 2, 221);
+    ctx.fillText(kickerText, w / 2, pillY + 37);
 
-    ctx.fillStyle = pal.secondaryHex;
-    ctx.font = '800 108px "Manrope", sans-serif';
-    ctx.fillText('Editing with intention.', w / 2, 375);
+    if (isPortrait) {
+      ctx.fillStyle = pal.secondaryHex;
+      ctx.font = '800 88px "Manrope", sans-serif';
+      ctx.fillText('Editing with', w / 2, 435);
+      ctx.fillText('intention.', w / 2, 535);
 
-    ctx.fillStyle = pal.primaryHex;
-    ctx.font = '800 108px "Manrope", sans-serif';
-    ctx.fillText('Stories with impact.', w / 2, 505);
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = '800 88px "Manrope", sans-serif';
+      ctx.fillText('Stories with', w / 2, 650);
+      ctx.fillText('impact.', w / 2, 750);
 
-    ctx.fillStyle = pal.mutedHex;
-    ctx.font = '400 32px "Inter", sans-serif';
-    ctx.fillText('Short-form reels, DaVinci Resolve post-production, and systems engineering.', w / 2, 605);
+      ctx.fillStyle = pal.mutedHex;
+      ctx.font = '400 36px "Inter", sans-serif';
+      drawWrappedText(ctx, 'Short-form reels, DaVinci Resolve post-production, and creative tech.', w / 2, 855, w - 120, 50);
 
-    ctx.fillStyle = pal.primaryHex;
-    ctx.font = '500 22px "JetBrains Mono", monospace';
-    ctx.fillText('SCROLL TO EXPLORE WORK & WORKFLOW ↓', w / 2, 695);
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = '600 26px "JetBrains Mono", monospace';
+      ctx.fillText('SCROLL TO EXPLORE ↓', w / 2, 1055);
+    } else {
+      ctx.fillStyle = pal.secondaryHex;
+      ctx.font = '800 108px "Manrope", sans-serif';
+      ctx.fillText('Editing with intention.', w / 2, 375);
+
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = '800 108px "Manrope", sans-serif';
+      ctx.fillText('Stories with impact.', w / 2, 505);
+
+      ctx.fillStyle = pal.mutedHex;
+      ctx.font = '400 32px "Inter", sans-serif';
+      ctx.fillText('Short-form reels, DaVinci Resolve post-production, and systems engineering.', w / 2, 605);
+
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = '500 22px "JetBrains Mono", monospace';
+      ctx.fillText('SCROLL TO EXPLORE WORK & WORKFLOW ↓', w / 2, 695);
+    }
     return finalizeTex(c);
   }
 
-  function makeShowreelTex(pal) {
-    const w = 1600, h = 900;
+  function makeShowreelTex(pal, isPortrait) {
+    const w = isPortrait ? 1080 : 1600;
+    const h = isPortrait ? 1200 : 900;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
@@ -268,12 +293,11 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     ctx.fillStyle = pal.cardBg;
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = pal.primaryHex;
-    ctx.fillRect(0, 0, w, 12);
+    ctx.fillRect(0, 0, w, 14);
     ctx.strokeStyle = pal.cardBorder;
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, w - 6, h - 6);
 
-    // Subtle radial monitor glow
     const grad = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 600);
     grad.addColorStop(0, 'rgba(255,255,255,0.06)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
@@ -282,29 +306,40 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
 
     ctx.textAlign = 'center';
     ctx.fillStyle = pal.primaryHex;
-    ctx.font = '700 26px "JetBrains Mono", monospace';
-    ctx.fillText('● IN POST-PRODUCTION · 16:9 MASTER', w / 2, 230);
+    ctx.font = `700 ${isPortrait ? 28 : 26}px "JetBrains Mono", monospace`;
+    ctx.fillText('● IN POST-PRODUCTION · 16:9', w / 2, isPortrait ? 220 : 230);
 
     ctx.fillStyle = pal.secondaryHex;
-    ctx.font = '800 78px "Manrope", sans-serif';
-    ctx.fillText('2026 Editing Showreel', w / 2, 360);
+    ctx.font = `800 ${isPortrait ? 76 : 78}px "Manrope", sans-serif`;
+    if (isPortrait) {
+      ctx.fillText('2026 Editing', w / 2, 360);
+      ctx.fillText('Showreel', w / 2, 455);
+    } else {
+      ctx.fillText('2026 Editing Showreel', w / 2, 360);
+    }
 
     ctx.fillStyle = pal.mutedHex;
-    ctx.font = '400 34px "Inter", sans-serif';
-    ctx.fillText('Curating short-form pacing, Fusion motion graphics, and Fairlight sound design.', w / 2, 445);
+    ctx.font = `400 ${isPortrait ? 38 : 34}px "Inter", sans-serif`;
+    drawWrappedText(
+      ctx,
+      'Curating short-form pacing, Fusion motion graphics, and Fairlight sound design.',
+      w / 2,
+      isPortrait ? 570 : 445,
+      w - 140,
+      isPortrait ? 54 : 46
+    );
 
-    // CTA pill
     ctx.fillStyle = pal.primaryHex;
     ctx.beginPath();
-    ctx.roundRect(w / 2 - 220, 540, 440, 78, 16);
+    ctx.roundRect(w / 2 - 230, isPortrait ? 790 : 540, 460, 82, 16);
     ctx.fill();
     ctx.fillStyle = pal.inkHex;
     ctx.font = '800 26px "JetBrains Mono", monospace';
-    ctx.fillText('CLICK TO JUMP TO REELS →', w / 2, 588);
+    ctx.fillText('JUMP TO REELS →', w / 2, isPortrait ? 840 : 590);
 
     ctx.fillStyle = pal.mutedHex;
     ctx.font = '500 22px "JetBrains Mono", monospace';
-    ctx.fillText('REC // 24.00 FPS · DAVINCI WIDE GAMUT', w / 2, 790);
+    ctx.fillText('REC // 24.00 FPS · DAVINCI RESOLVE', w / 2, isPortrait ? 1050 : 790);
     return finalizeTex(c);
   }
 
@@ -480,8 +515,9 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     return finalizeTex(c);
   }
 
-  function makeInfoCardTex(item, pal, footerLabel = '') {
-    const w = 1024, h = 640;
+  function makeInfoCardTex(item, pal, footerLabel = '', isPortrait = false) {
+    const w = isPortrait ? 900 : 1024;
+    const h = isPortrait ? 700 : 640;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
@@ -495,37 +531,38 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     ctx.strokeRect(3, 3, w - 6, h - 6);
 
     ctx.fillStyle = pal.primaryHex;
-    ctx.font = '700 24px "JetBrains Mono", monospace';
-    ctx.fillText(item.tag, 48, 72);
+    ctx.font = `700 ${isPortrait ? 26 : 24}px "JetBrains Mono", monospace`;
+    ctx.fillText(item.tag, 44, 70);
 
     ctx.fillStyle = pal.secondaryHex;
-    ctx.font = '800 48px "Manrope", sans-serif';
-    ctx.fillText(item.title, 48, 152);
+    ctx.font = `800 ${isPortrait ? 50 : 48}px "Manrope", sans-serif`;
+    ctx.fillText(item.title, 44, 150);
 
     if (item.sub) {
       ctx.fillStyle = pal.primaryHex;
-      ctx.font = '600 28px "Inter", sans-serif';
-      ctx.fillText(item.sub, 48, 204);
+      ctx.font = `600 ${isPortrait ? 30 : 28}px "Inter", sans-serif`;
+      ctx.fillText(item.sub, 44, 204);
     }
 
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(48, 236); ctx.lineTo(w - 48, 236); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(44, 236); ctx.lineTo(w - 44, 236); ctx.stroke();
 
     ctx.fillStyle = pal.mutedHex;
-    ctx.font = '400 32px "Inter", sans-serif';
-    drawWrappedText(ctx, item.desc, 48, 298, w - 96, 46);
+    ctx.font = `400 ${isPortrait ? 38 : 32}px "Inter", sans-serif`;
+    drawWrappedText(ctx, item.desc, 44, 298, w - 88, isPortrait ? 52 : 46);
 
     if (footerLabel) {
       ctx.fillStyle = pal.primaryHex;
-      ctx.font = '600 22px "JetBrains Mono", monospace';
-      ctx.fillText(footerLabel, 48, h - 48);
+      ctx.font = `600 ${isPortrait ? 24 : 22}px "JetBrains Mono", monospace`;
+      ctx.fillText(footerLabel, 44, h - 44);
     }
     return finalizeTex(c);
   }
 
-  function makeContactTex(pal) {
-    const w = 1600, h = 960;
+  function makeContactTex(pal, isPortrait = false) {
+    const w = isPortrait ? 1080 : 1600;
+    const h = isPortrait ? 1200 : 960;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
@@ -539,37 +576,54 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     ctx.lineWidth = 6;
     ctx.strokeRect(3, 3, w - 6, h - 6);
 
+    const pad = isPortrait ? 68 : 84;
     ctx.fillStyle = pal.primaryHex;
-    ctx.font = '700 25px "JetBrains Mono", monospace';
-    ctx.fillText('● AVAILABLE FOR FREELANCE & CREATOR RETAINERS', 84, 110);
+    ctx.font = `700 ${isPortrait ? 26 : 25}px "JetBrains Mono", monospace`;
+    ctx.fillText('● AVAILABLE FOR FREELANCE', pad, 115);
 
     ctx.fillStyle = pal.secondaryHex;
-    ctx.font = '800 76px "Manrope", sans-serif';
-    ctx.fillText('Let’s cut or build', 84, 240);
+    ctx.font = `800 ${isPortrait ? 76 : 76}px "Manrope", sans-serif`;
+    ctx.fillText('Let’s cut or build', pad, isPortrait ? 250 : 240);
     ctx.fillStyle = pal.primaryHex;
-    ctx.fillText('something unforgettable.', 84, 332);
+    if (isPortrait) {
+      ctx.fillText('something', pad, 340);
+      ctx.fillText('unforgettable.', pad, 430);
+    } else {
+      ctx.fillText('something unforgettable.', pad, 332);
+    }
 
     ctx.fillStyle = pal.mutedHex;
-    ctx.font = '400 34px "Inter", sans-serif';
-    ctx.fillText('chanchalsrivastava309@gmail.com  ·  @kangaru_real (IG / YT)', 84, 420);
+    ctx.font = `400 ${isPortrait ? 34 : 34}px "Inter", sans-serif`;
+    if (isPortrait) {
+      ctx.fillText('chanchalsrivastava309@gmail.com', pad, 540);
+      ctx.fillText('@kangaru_real (IG / YT)', pad, 595);
+    } else {
+      ctx.fillText('chanchalsrivastava309@gmail.com  ·  @kangaru_real (IG / YT)', pad, 420);
+    }
 
+    const btnY = isPortrait ? 720 : 520;
+    const btnW = isPortrait ? w - pad * 2 : 560;
     ctx.fillStyle = pal.primaryHex;
     ctx.beginPath();
-    ctx.roundRect(84, 520, 560, 96, 18);
+    ctx.roundRect(pad, btnY, btnW, 102, 18);
     ctx.fill();
     ctx.fillStyle = pal.inkHex;
-    ctx.font = '800 30px "JetBrains Mono", monospace';
+    ctx.font = `800 ${isPortrait ? 30 : 30}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('OPEN ENQUIRY FORM & LINKS →', 364, 578);
+    ctx.fillText('OPEN ENQUIRY FORM →', pad + btnW / 2, btnY + 62);
     ctx.textAlign = 'left';
 
     ctx.fillStyle = pal.mutedHex;
     ctx.font = '500 24px "JetBrains Mono", monospace';
-    ctx.fillText('CHANCHAL SRIVASTAVA · EDITED IN DAVINCI RESOLVE', 84, 830);
+    ctx.fillText('CHANCHAL SRIVASTAVA · DAVINCI RESOLVE', pad, isPortrait ? 1080 : 830);
     return finalizeTex(c);
   }
 
+  let wasPortrait = window.innerWidth / window.innerHeight < 0.85;
+
   function buildScene() {
+    const isPortrait = window.innerWidth / window.innerHeight < 0.85;
+    wasPortrait = isPortrait;
     const pal = PALETTES[state.theme];
     scene.background = new THREE.Color(pal.bg);
     scene.fog = new THREE.FogExp2(pal.fog, 0.03);
@@ -676,15 +730,15 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     gCtx.stroke();
 
     gridBackMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(11.6, 5.4),
+      new THREE.PlaneGeometry(isPortrait ? 5.2 : 11.6, isPortrait ? 6.2 : 5.4),
       new THREE.MeshBasicMaterial({ map: finalizeTex(gCan), transparent: true, opacity: 0.9 })
     );
     gridBackMesh.position.set(0, 0, -2.0);
     heroGroup.add(gridBackMesh);
 
     heroTypoMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.6, 4.8),
-      new THREE.MeshBasicMaterial({ map: makeHeroTypoTex(pal), transparent: true, depthWrite: false })
+      new THREE.PlaneGeometry(isPortrait ? 4.6 : 9.6, isPortrait ? 5.75 : 4.8),
+      new THREE.MeshBasicMaterial({ map: makeHeroTypoTex(pal, isPortrait), transparent: true, depthWrite: false })
     );
     heroGroup.add(heroTypoMesh);
 
@@ -700,22 +754,25 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     bCtx.beginPath(); bCtx.moveTo(1868 - arm, 844); bCtx.lineTo(1868, 844); bCtx.lineTo(1868, 844 - arm); bCtx.stroke();
 
     bracketMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.6, 4.3),
+      new THREE.PlaneGeometry(isPortrait ? 4.4 : 8.6, isPortrait ? 5.4 : 4.3),
       new THREE.MeshBasicMaterial({ map: finalizeTex(bCan), transparent: true, depthWrite: false })
     );
     bracketMesh.position.set(0, 0, 2.2);
     heroGroup.add(bracketMesh);
 
     // 2. SHOWREEL MONITOR
-    const showreelMat = new THREE.MeshStandardMaterial({ map: makeShowreelTex(pal), roughness: 0.25, transparent: true });
-    showreelMesh = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.26, 0.12), [sideMat, sideMat, sideMat, sideMat, showreelMat, sideMat]);
+    const showreelMat = new THREE.MeshStandardMaterial({ map: makeShowreelTex(pal, isPortrait), roughness: 0.25, transparent: true });
+    showreelMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(isPortrait ? 4.3 : 5.8, isPortrait ? 4.78 : 3.26, 0.12),
+      [sideMat, sideMat, sideMat, sideMat, showreelMat, sideMat]
+    );
     showreelMesh.userData = { type: 'showreel', faceMat: showreelMat };
     showreelGroup.add(showreelMesh);
     interactiveMeshes.push(showreelMesh);
 
     // 3. 3D NLE TIMELINE + REAL iron-man-davinci.png TEXTURE
     const deckMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(13.6, 0.16, 4.6),
+      new THREE.BoxGeometry(isPortrait ? 4.4 : 13.6, 0.16, isPortrait ? 4.8 : 4.6),
       new THREE.MeshStandardMaterial({ color: 0x161619, roughness: 0.72, metalness: 0.25 })
     );
     deckMesh.position.set(0, -0.55, 0);
@@ -725,21 +782,30 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     texLoader.load('assets/workflow/iron-man-davinci.png', (wfTex) => {
       wfTex.anisotropy = Math.min(8, maxAnisotropy);
       const wfMat = new THREE.MeshStandardMaterial({ map: wfTex, roughness: 0.3 });
-      timelinePreviewMesh = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.8, 0.1), [sideMat, sideMat, sideMat, sideMat, wfMat, sideMat]);
-      timelinePreviewMesh.position.set(0, 1.45, -2.55);
+      timelinePreviewMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(isPortrait ? 4.2 : 5.6, isPortrait ? 2.1 : 2.8, 0.1),
+        [sideMat, sideMat, sideMat, sideMat, wfMat, sideMat]
+      );
+      timelinePreviewMesh.position.set(0, isPortrait ? 1.85 : 1.45, -2.55);
       timelinePreviewMesh.rotation.x = 0.08;
       timelinePreviewMesh.userData = { type: 'timeline-lightbox' };
       timelineGroup.add(timelinePreviewMesh);
       interactiveMeshes.push(timelinePreviewMesh);
     });
 
-    const clipSpecs = [
-      { x: -3.5, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '01 // WORKFLOW', title: '01 ASSEMBLY & PACING', subtitle: 'Stringout, selects & rhythm-first cut.' },
-      { x: -0.1, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '02 // WORKFLOW', title: '02 MOTION & CAPTIONS', subtitle: 'Fusion callouts & vocal-timed type.' },
-      { x: 3.3, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '03 // WORKFLOW', title: '03 COLOR & FAIRLIGHT', subtitle: 'Node grading & balanced SFX/dialogue.' },
-      { x: -2.2, w: 4.5, h: 0.34, d: 1.05, z: -1.35, bg: pal.clipAdj, stepTag: 'V2 · ADJUSTMENT', title: 'IRON MAN TIMELINE', subtitle: 'Click screenshot above to inspect full-res.' },
-      { x: 2.6, w: 4.5, h: 0.34, d: 1.05, z: 1.35, bg: pal.clipAudio, stepTag: 'A1 · FAIRLIGHT BUS', title: 'BEAT-SYNCED AUDIO', subtitle: 'Layered risers, foley & loudness.' },
-    ];
+    const clipSpecs = isPortrait
+      ? [
+          { x: 0, w: 3.9, h: 0.42, d: 1.25, z: -1.45, bg: pal.clipV1, stepTag: '01 // WORKFLOW', title: '01 ASSEMBLY & PACING', subtitle: 'Stringout, selects & rhythm-first cut.' },
+          { x: 0, w: 3.9, h: 0.42, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '02 // WORKFLOW', title: '02 MOTION & CAPTIONS', subtitle: 'Fusion callouts & vocal-timed type.' },
+          { x: 0, w: 3.9, h: 0.42, d: 1.25, z: 1.45, bg: pal.clipV1, stepTag: '03 // WORKFLOW', title: '03 COLOR & FAIRLIGHT', subtitle: 'Node grading & balanced SFX/dialogue.' },
+        ]
+      : [
+          { x: -3.5, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '01 // WORKFLOW', title: '01 ASSEMBLY & PACING', subtitle: 'Stringout, selects & rhythm-first cut.' },
+          { x: -0.1, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '02 // WORKFLOW', title: '02 MOTION & CAPTIONS', subtitle: 'Fusion callouts & vocal-timed type.' },
+          { x: 3.3, w: 3.1, h: 0.46, d: 1.25, z: 0.0, bg: pal.clipV1, stepTag: '03 // WORKFLOW', title: '03 COLOR & FAIRLIGHT', subtitle: 'Node grading & balanced SFX/dialogue.' },
+          { x: -2.2, w: 4.5, h: 0.34, d: 1.05, z: -1.35, bg: pal.clipAdj, stepTag: 'V2 · ADJUSTMENT', title: 'IRON MAN TIMELINE', subtitle: 'Click screenshot above to inspect full-res.' },
+          { x: 2.6, w: 4.5, h: 0.34, d: 1.05, z: 1.35, bg: pal.clipAudio, stepTag: 'A1 · FAIRLIGHT BUS', title: 'BEAT-SYNCED AUDIO', subtitle: 'Layered risers, foley & loudness.' },
+        ];
     clipSpecs.forEach((spec) => {
       const topMat = new THREE.MeshStandardMaterial({
         map: makeClipTex({ bg: spec.bg, accent: pal.primaryHex, textMain: pal.secondaryHex, muted: pal.mutedHex, stepTag: spec.stepTag, title: spec.title, subtitle: spec.subtitle }),
@@ -800,41 +866,56 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     deckCards.push(csCard);
     interactiveMeshes.push(csCard);
 
-    // 5. SERVICES MATRIX (3x2)
-    const svcGeo = new THREE.BoxGeometry(2.65, 1.65, 0.1);
+    // 5. SERVICES MATRIX (3x2 desktop, 2x3 portrait)
+    const svcGeo = new THREE.BoxGeometry(isPortrait ? 2.1 : 2.65, isPortrait ? 1.62 : 1.65, 0.1);
     SERVICES_DATA.forEach((svc, idx) => {
-      const col = idx % 3;
-      const row = Math.floor(idx / 3);
-      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(svc, pal, 'SERVICE // DAVINCI RESOLVE'), roughness: 0.28, transparent: true });
+      const col = isPortrait ? idx % 2 : idx % 3;
+      const row = isPortrait ? Math.floor(idx / 2) : Math.floor(idx / 3);
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(svc, pal, 'SERVICE // DAVINCI', isPortrait), roughness: 0.28, transparent: true });
       const mesh = new THREE.Mesh(svcGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
-      mesh.position.set((col - 1) * 2.95, (0.5 - row) * 1.95, -Math.abs(col - 1) * 0.45);
-      mesh.rotation.y = (1 - col) * 0.14;
+      if (isPortrait) {
+        mesh.position.set((col - 0.5) * 2.25, (1 - row) * 1.78, 0);
+      } else {
+        mesh.position.set((col - 1) * 2.95, (0.5 - row) * 1.95, -Math.abs(col - 1) * 0.45);
+        mesh.rotation.y = (1 - col) * 0.14;
+      }
       mesh.userData = { faceMat: mat, baseY: mesh.position.y };
       servicesGroup.add(mesh);
       serviceMeshes.push(mesh);
     });
 
-    // 6. ABOUT SLABS (2x1)
-    const abtGeo = new THREE.BoxGeometry(4.1, 2.55, 0.12);
+    // 6. ABOUT SLABS (2x1 desktop, 1x2 stacked portrait)
+    const abtGeo = new THREE.BoxGeometry(isPortrait ? 4.2 : 4.1, isPortrait ? 2.6 : 2.55, 0.12);
     ABOUT_DATA.forEach((abt, idx) => {
-      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(abt, pal, 'ABOUT // CHANCHAL SRIVASTAVA'), roughness: 0.28, transparent: true });
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(abt, pal, 'ABOUT // CHANCHAL', isPortrait), roughness: 0.28, transparent: true });
       const mesh = new THREE.Mesh(abtGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
-      mesh.position.set(idx === 0 ? -2.25 : 2.25, 0, -0.2);
-      mesh.rotation.y = idx === 0 ? 0.14 : -0.14;
+      if (isPortrait) {
+        mesh.position.set(0, idx === 0 ? 1.45 : -1.45, 0);
+      } else {
+        mesh.position.set(idx === 0 ? -2.25 : 2.25, 0, -0.2);
+        mesh.rotation.y = idx === 0 ? 0.14 : -0.14;
+      }
       mesh.userData = { faceMat: mat };
       aboutGroup.add(mesh);
       aboutMeshes.push(mesh);
     });
 
-    // 7. BEYOND EDITING NODE GRAPH
-    const nodeGeo = new THREE.BoxGeometry(2.35, 1.56, 0.14);
+    // 7. BEYOND EDITING NODE GRAPH (4-across desktop, 2x2 portrait)
+    const nodeGeo = new THREE.BoxGeometry(isPortrait ? 2.1 : 2.35, isPortrait ? 1.65 : 1.56, 0.14);
     const pulseGeo = new THREE.SphereGeometry(0.085, 16, 16);
     const pulseMat = new THREE.MeshBasicMaterial({ color: pal.secondary });
     const tubeMat = new THREE.MeshBasicMaterial({ color: pal.primary, transparent: true, opacity: 0.52 });
 
+    const portraitNodeCoords = [
+      [-1.12, 1.05, 0.15],
+      [1.12, 1.05, -0.15],
+      [-1.12, -1.05, -0.15],
+      [1.12, -1.05, 0.15],
+    ];
+
     BEYOND_NODES.forEach((n, idx) => {
-      const vec = new THREE.Vector3(...n.pos);
-      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(n, pal, `● ${n.code} // ACTIVE`), roughness: 0.28 });
+      const vec = new THREE.Vector3(...(isPortrait ? portraitNodeCoords[idx] : n.pos));
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(n, pal, `● ${n.code} // ACTIVE`, isPortrait), roughness: 0.28 });
       const mesh = new THREE.Mesh(nodeGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
       mesh.position.copy(vec);
       mesh.userData = { basePos: vec, index: idx };
@@ -843,9 +924,16 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     });
 
     for (let i = 0; i < BEYOND_NODES.length - 1; i++) {
-      const p0 = new THREE.Vector3(...BEYOND_NODES[i].pos).add(new THREE.Vector3(1.2, 0, 0));
-      const p3 = new THREE.Vector3(...BEYOND_NODES[i + 1].pos).add(new THREE.Vector3(-1.2, 0, 0));
-      const curve = new THREE.CubicBezierCurve3(p0, p0.clone().add(new THREE.Vector3(0.9, 0.45, 0.3)), p3.clone().add(new THREE.Vector3(-0.9, -0.45, -0.3)), p3);
+      const posA = nodeMeshes[i].userData.basePos;
+      const posB = nodeMeshes[i + 1].userData.basePos;
+      const curve = isPortrait
+        ? new THREE.CubicBezierCurve3(posA.clone(), posA.clone().lerp(posB, 0.33).add(new THREE.Vector3(0, 0.2, 0.3)), posA.clone().lerp(posB, 0.67).add(new THREE.Vector3(0, -0.2, -0.3)), posB.clone())
+        : new THREE.CubicBezierCurve3(
+            posA.clone().add(new THREE.Vector3(1.2, 0, 0)),
+            posA.clone().add(new THREE.Vector3(2.1, 0.45, 0.3)),
+            posB.clone().add(new THREE.Vector3(-2.1, -0.45, -0.3)),
+            posB.clone().add(new THREE.Vector3(-1.2, 0, 0))
+          );
       nodeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.028, 8, false), tubeMat));
       const pulse = new THREE.Mesh(pulseGeo, pulseMat);
       nodeGroup.add(pulse);
@@ -853,8 +941,11 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     }
 
     // 8. CONTACT SLATE
-    const contactMat = new THREE.MeshStandardMaterial({ map: makeContactTex(pal), roughness: 0.24, transparent: true });
-    contactMesh = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.12, 0.12), [sideMat, sideMat, sideMat, sideMat, contactMat, sideMat]);
+    const contactMat = new THREE.MeshStandardMaterial({ map: makeContactTex(pal, isPortrait), roughness: 0.24, transparent: true });
+    contactMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(isPortrait ? 4.3 : 5.2, isPortrait ? 4.78 : 3.12, 0.12),
+      [sideMat, sideMat, sideMat, sideMat, contactMat, sideMat]
+    );
     contactMesh.userData = { type: 'contact-slate', faceMat: contactMat };
     contactGroup.add(contactMesh);
     interactiveMeshes.push(contactMesh);
@@ -965,7 +1056,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     timelineGroup.position.y = THREE.MathUtils.lerp(-2.4, 0, tlIn) - tlOut * 3.4;
     timelineGroup.position.z = THREE.MathUtils.lerp(-3.5, 0, tlIn) - tlOut * 2.2;
     timelineGroup.rotation.x = THREE.MathUtils.lerp(0.35, 0.14, tlIn);
-    const playheadX = THREE.MathUtils.lerp(-5.4, 5.4, tlScrub);
+    const playheadX = THREE.MathUtils.lerp(wasPortrait ? -2.0 : -5.4, wasPortrait ? 2.0 : 5.4, tlScrub);
     if (playheadGroup) playheadGroup.position.x = playheadX;
     timelineClips.forEach((clip) => {
       const hit = playheadX >= clip.minX && playheadX <= clip.maxX;
@@ -982,7 +1073,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       const rel = idx - deckCursor;
       const absRel = Math.abs(rel);
       const isHov = state.hoveredObj === card;
-      card.position.lerp(new THREE.Vector3(rel * 1.95, -absRel * 0.12 + (isHov ? 0.08 : 0) + wkOut * 1.6, 2.0 - absRel * 1.5 - wkOut * 5.0), damp);
+      card.position.lerp(new THREE.Vector3(rel * (wasPortrait ? 1.45 : 1.95), -absRel * 0.12 + (isHov ? 0.08 : 0) + wkOut * 1.6, 2.0 - absRel * 1.5 - wkOut * 5.0), damp);
       card.rotation.y = THREE.MathUtils.lerp(card.rotation.y, -rel * 0.24 + state.mouse.x * 0.1, damp);
       card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, -state.mouse.y * 0.07, damp);
       const sc = Math.max(0.01, wkIn * THREE.MathUtils.clamp(1.04 - absRel * 0.14, 0.66, 1.04) * (isHov ? 1.03 : 1) * (1 - wkOut * 0.35));
@@ -1054,8 +1145,9 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
 
     // Responsive Portrait Camera Scaling + Catmull-Rom Flight
     const aspect = window.innerWidth / window.innerHeight;
-    const portraitDist = aspect < 1.0 ? Math.min(2.65, 1.38 / Math.max(aspect, 0.42)) : 1.0;
-    const baseFov = aspect < 1.0 ? 54 : 45;
+    const isPortraitNow = aspect < 0.85;
+    const portraitDist = isPortraitNow ? 1.24 : 1.0;
+    const baseFov = isPortraitNow ? 52 : 45;
     const targetFov = baseFov + Math.sin(p * Math.PI * 2) * 2.0;
     if (Math.abs(camera.fov - targetFov) > 0.02) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, damp);
@@ -1079,6 +1171,10 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isPortraitNow = window.innerWidth / window.innerHeight < 0.85;
+    if (isPortraitNow !== wasPortrait) {
+      buildScene();
+    }
     updateRawScroll();
   });
 
