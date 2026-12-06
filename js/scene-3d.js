@@ -103,14 +103,14 @@ const BEYOND_NODES = [
 ];
 
 const STAGE_LABELS = [
-  [0.00, 'STAGE 01 / 08 · ANAMORPHIC PORTAL'],
-  [0.12, 'STAGE 02 / 08 · SHOWREEL MONITOR'],
-  [0.25, 'STAGE 03 / 08 · 3D NLE TIMELINE & WORKFLOW'],
-  [0.41, 'STAGE 04 / 08 · SELECTED REELS & CASE STUDY'],
-  [0.59, 'STAGE 05 / 08 · POST-PRODUCTION SERVICES'],
-  [0.71, 'STAGE 06 / 08 · ABOUT & PHILOSOPHY'],
-  [0.82, 'STAGE 07 / 08 · BEYOND EDITING NODES'],
-  [0.91, 'STAGE 08 / 08 · CONTACT SLATE'],
+  [0.00, 'Intro'],
+  [0.11, '02 · Showreel'],
+  [0.24, '03 · DaVinci Resolve Workflow'],
+  [0.40, '04 · Selected Editing Work'],
+  [0.58, '05 · Services'],
+  [0.71, '06 · About'],
+  [0.81, '07 · Beyond Editing'],
+  [0.90, '08 · Contact'],
 ];
 
 function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -631,6 +631,33 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     return finalizeTex(c);
   }
 
+  function addStageWatermark(group, title, subtitle, pal, isPortrait, yPos) {
+    const w = 1600;
+    const h = 360;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d');
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.secondaryHex;
+    ctx.globalAlpha = 0.14;
+    ctx.font = `800 ${isPortrait ? 132 : 168}px "Manrope", sans-serif`;
+    ctx.fillText(title.toUpperCase(), w / 2, 185);
+
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = `600 ${isPortrait ? 30 : 28}px "JetBrains Mono", monospace`;
+    ctx.fillText(subtitle.toUpperCase(), w / 2, 255);
+
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(isPortrait ? 6.8 : 14.5, isPortrait ? 1.55 : 3.25),
+      new THREE.MeshBasicMaterial({ map: finalizeTex(c), transparent: true, depthWrite: false })
+    );
+    mesh.position.set(0, yPos ?? (isPortrait ? 2.85 : 2.35), -3.2);
+    group.add(mesh);
+  }
+
   let wasPortrait = window.innerWidth / window.innerHeight < 0.85;
 
   function buildScene() {
@@ -783,6 +810,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     showreelMesh.userData = { type: 'showreel', faceMat: showreelMat };
     showreelGroup.add(showreelMesh);
     interactiveMeshes.push(showreelMesh);
+    addStageWatermark(showreelGroup, 'SHOWREEL', '2026 Highlight Cut', pal, isPortrait, isPortrait ? 3.25 : 2.5);
 
     // 3. 3D NLE TIMELINE + REAL iron-man-davinci.png TEXTURE
     const deckMesh = new THREE.Mesh(
@@ -856,6 +884,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     blade.position.y = 0.25;
     playheadGroup.add(blade);
     timelineGroup.add(playheadGroup);
+    addStageWatermark(timelineGroup, 'WORKFLOW', 'Assembly · Motion · Color & Sound', pal, isPortrait, isPortrait ? 3.55 : 3.2);
 
     // 4. SELECTED WORK (3 REAL 9:16 REELS + 1 CASE STUDY CARD)
     const reelGeo = new THREE.BoxGeometry(2.35, 4.18, 0.09);
@@ -887,6 +916,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     workDeckGroup.add(csCard);
     deckCards.push(csCard);
     interactiveMeshes.push(csCard);
+    addStageWatermark(workDeckGroup, 'SELECTED WORK', 'Reels & Client Case Study', pal, isPortrait, isPortrait ? 3.25 : 2.85);
 
     // 5. SERVICES MATRIX (3x2 desktop, full-width single-focus cards on portrait)
     const svcGeo = new THREE.BoxGeometry(isPortrait ? 4.1 : 2.65, isPortrait ? 3.45 : 1.65, 0.1);
@@ -903,6 +933,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       servicesGroup.add(mesh);
       serviceMeshes.push(mesh);
     });
+    addStageWatermark(servicesGroup, 'SERVICES', 'What I Edit & Deliver', pal, isPortrait, isPortrait ? 2.85 : 2.65);
 
     // 6. ABOUT SLABS (2x1 desktop, full-width single-focus cards on portrait)
     const abtGeo = new THREE.BoxGeometry(isPortrait ? 4.2 : 4.1, isPortrait ? 3.55 : 2.55, 0.12);
@@ -917,6 +948,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       aboutGroup.add(mesh);
       aboutMeshes.push(mesh);
     });
+    addStageWatermark(aboutGroup, 'ABOUT', 'Background & Technical Perspective', pal, isPortrait, isPortrait ? 2.85 : 2.45);
 
     // 7. BEYOND EDITING NODE GRAPH (4-across desktop, full-width single-focus cards on portrait)
     const nodeGeo = new THREE.BoxGeometry(isPortrait ? 4.1 : 2.35, isPortrait ? 3.45 : 1.56, 0.14);
@@ -950,6 +982,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
         nodePulses.push({ mesh: pulse, curve, offset: i * 0.33 });
       }
     }
+    addStageWatermark(nodeGroup, 'BEYOND EDITING', 'AI, Security & Engineering Builds', pal, isPortrait, isPortrait ? 2.85 : 2.55);
 
     // 8. CONTACT SLATE
     const contactMat = new THREE.MeshStandardMaterial({ map: makeContactTex(pal, isPortrait), roughness: 0.24, transparent: true });
@@ -960,6 +993,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     contactMesh.userData = { type: 'contact-slate', faceMat: contactMat };
     contactGroup.add(contactMesh);
     interactiveMeshes.push(contactMesh);
+    addStageWatermark(contactGroup, 'CONTACT', 'Book an Edit or Collaboration', pal, isPortrait, isPortrait ? 3.25 : 2.5);
   }
 
   buildScene();
@@ -1003,6 +1037,8 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   // Animation Loop + Mobile Card Stage Controls
   const clock = new THREE.Clock();
   const scrollBarEl = document.getElementById('scroll-progress-bar');
+  const stageContextWrap = document.getElementById('stage-context-wrap');
+  const stageContextText = document.getElementById('stage-context-text');
   const mobileCardNav = document.getElementById('mobile-card-nav');
   const cardCounterEl = document.getElementById('card-counter');
   const cardPrevBtn = document.getElementById('card-prev-btn');
@@ -1035,6 +1071,14 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
 
     const p = state.masterProgress;
     if (scrollBarEl) scrollBarEl.style.width = `${(p * 100).toFixed(1)}%`;
+    if (stageContextWrap && stageContextText) {
+      let currentLabel = STAGE_LABELS[0][1];
+      for (const [minP, text] of STAGE_LABELS) {
+        if (p >= minP) currentLabel = text;
+      }
+      stageContextText.textContent = currentLabel;
+      stageContextWrap.style.opacity = p < 0.08 ? '0' : '1';
+    }
 
     raycaster.setFromCamera(state.ndc, camera);
     const visibleTargets = interactiveMeshes.filter((m) => m.parent && m.parent.visible);
