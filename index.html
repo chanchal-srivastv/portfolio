@@ -108,7 +108,8 @@
       backdrop-filter: blur(8px);
     }
     #toast-pill { transition: opacity 0.3s ease, transform 0.3s ease; }
-    #sections-menu[hidden] { display: none !important; }
+    #sections-menu[hidden],
+    #mobile-card-nav[hidden] { display: none !important; }
   </style>
 </head>
 <body class="antialiased selection:bg-[var(--accent)] selection:text-[var(--cta-ink)]">
@@ -194,6 +195,13 @@
       </div>
     </div>
   </header>
+
+  <!-- Mobile Card Stage Controls (Visible only on multi-card stages in portrait) -->
+  <div id="mobile-card-nav" hidden class="fixed bottom-10 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-full px-2 py-1 flex items-center gap-2 shadow-xl">
+    <button id="card-prev-btn" type="button" aria-label="Previous card" class="px-3 py-1.5 rounded-full text-xs font-mono text-[var(--text-primary)] hover:bg-white/10">◀ Prev</button>
+    <span id="card-counter" class="text-[11px] font-mono text-[var(--accent-text)] px-1.5 tabular-nums">1 / 4</span>
+    <button id="card-next-btn" type="button" aria-label="Next card" class="px-3 py-1.5 rounded-full text-xs font-mono text-[var(--text-primary)] hover:bg-white/10">Next ▶</button>
+  </div>
 
   <!-- Subtle Bottom Scroll Progress Bar -->
   <div id="bottom-scroll-cue" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">

@@ -131,6 +131,18 @@ function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
   return currY;
 }
 
+function dwellCursor(localT, count) {
+  if (count <= 1) return 0;
+  const clamped = Math.min(1, Math.max(0, localT));
+  const scaled = clamped * count;
+  const idx = Math.min(count - 1, Math.floor(scaled));
+  const frac = scaled - idx;
+  if (idx >= count - 1) return count - 1;
+  /* Hold steady in the middle 55% of each card's slice, then glide smoothly */
+  const move = THREE.MathUtils.smoothstep(frac, 0.72, 1.0);
+  return idx + move;
+}
+
 export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, onOpenLightbox }) {
   const container = document.getElementById('webgl-stage');
   if (!container || typeof THREE === 'undefined') return null;
@@ -624,6 +636,8 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   function buildScene() {
     const isPortrait = window.innerWidth / window.innerHeight < 0.85;
     wasPortrait = isPortrait;
+    const runway = document.getElementById('master-runway');
+    if (runway) runway.style.height = isPortrait ? '2600vh' : '1400vh';
     const pal = PALETTES[state.theme];
     scene.background = new THREE.Color(pal.bg);
     scene.fog = new THREE.FogExp2(pal.fog, 0.03);
@@ -816,21 +830,29 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
       mesh.position.set(spec.x, -0.22, spec.z);
       timelineGroup.add(mesh);
-      timelineClips.push({ mesh, topMat, baseY: -0.22, minX: spec.x - spec.w / 2, maxX: spec.x + spec.w / 2 });
+      timelineClips.push({
+        mesh,
+        topMat,
+        baseY: -0.22,
+        minX: spec.x - spec.w / 2,
+        maxX: spec.x + spec.w / 2,
+        minZ: spec.z - spec.d / 2,
+        maxZ: spec.z + spec.d / 2,
+      });
     });
 
     playheadGroup = new THREE.Group();
     const cap = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.22, 4.7),
+      isPortrait ? new THREE.BoxGeometry(4.2, 0.2, 0.16) : new THREE.BoxGeometry(0.16, 0.22, 4.7),
       new THREE.MeshStandardMaterial({ color: pal.playhead, emissive: pal.playhead, emissiveIntensity: 0.45 })
     );
     cap.position.y = 1.05;
     playheadGroup.add(cap);
     const blade = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.65, 1.65),
-      new THREE.MeshBasicMaterial({ color: pal.playhead, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+      isPortrait ? new THREE.PlaneGeometry(4.15, 1.65) : new THREE.PlaneGeometry(4.65, 1.65),
+      new THREE.MeshBasicMaterial({ color: pal.playhead, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
     );
-    blade.rotation.y = Math.PI / 2;
+    blade.rotation.y = isPortrait ? 0 : Math.PI / 2;
     blade.position.y = 0.25;
     playheadGroup.add(blade);
     timelineGroup.add(playheadGroup);
@@ -951,7 +973,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   }, { passive: true });
 
   window.addEventListener('click', (e) => {
-    if (e.target.closest('header') || e.target.closest('dialog') || e.target.closest('[data-modal]')) return;
+    if (e.target.closest('header') || e.target.closest('dialog') || e.target.closest('[data-modal]') || e.target.closest('#mobile-card-nav')) return;
     state.ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(state.ndc, camera);
     const visibleTargets = interactiveMeshes.filter((m) => m.parent && m.parent.visible);
@@ -978,10 +1000,25 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     window.scrollTo({ top: THREE.MathUtils.clamp(targetP, 0, 1) * maxScroll, behavior: 'smooth' });
   }
 
-  // Animation Loop
+  // Animation Loop + Mobile Card Stage Controls
   const clock = new THREE.Clock();
   const scrollBarEl = document.getElementById('scroll-progress-bar');
+  const mobileCardNav = document.getElementById('mobile-card-nav');
+  const cardCounterEl = document.getElementById('card-counter');
+  const cardPrevBtn = document.getElementById('card-prev-btn');
+  const cardNextBtn = document.getElementById('card-next-btn');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let activeMobileNav = null;
+  const stepMobileCard = (dir) => {
+    if (!activeMobileNav) return;
+    const { start, span, count, index } = activeMobileNav;
+    const nextIdx = Math.min(count - 1, Math.max(0, index + dir));
+    const targetP = start + ((nextIdx + 0.35) / count) * span;
+    glideTo(targetP);
+  };
+  cardPrevBtn?.addEventListener('click', () => stepMobileCard(-1));
+  cardNextBtn?.addEventListener('click', () => stepMobileCard(1));
 
   function animate() {
     requestAnimationFrame(animate);
@@ -1040,52 +1077,72 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     // Stage 3: NLE Timeline (0.24 -> 0.43)
     const tlIn = THREE.MathUtils.smoothstep(p, 0.23, 0.29);
     const tlOut = THREE.MathUtils.smoothstep(p, 0.38, 0.44);
-    const tlScrub = THREE.MathUtils.clamp((p - 0.25) / 0.15, 0, 1);
+    const tlScrub = THREE.MathUtils.clamp((p - 0.25) / 0.14, 0, 1);
     timelineGroup.visible = tlIn > 0.005 && tlOut < 0.995;
     timelineGroup.position.y = THREE.MathUtils.lerp(-2.4, 0, tlIn) - tlOut * 3.4;
     timelineGroup.position.z = THREE.MathUtils.lerp(-3.5, 0, tlIn) - tlOut * 2.2;
     timelineGroup.rotation.x = THREE.MathUtils.lerp(0.35, 0.14, tlIn);
-    const playheadX = THREE.MathUtils.lerp(wasPortrait ? -2.0 : -5.4, wasPortrait ? 2.0 : 5.4, tlScrub);
-    if (playheadGroup) playheadGroup.position.x = playheadX;
-    timelineClips.forEach((clip) => {
-      const hit = playheadX >= clip.minX && playheadX <= clip.maxX;
-      clip.mesh.position.y = THREE.MathUtils.lerp(clip.mesh.position.y, hit ? clip.baseY + 0.3 : clip.baseY, damp);
-      clip.topMat.emissiveIntensity = THREE.MathUtils.lerp(clip.topMat.emissiveIntensity, hit ? 0.38 : 0.06, damp);
-    });
+    if (wasPortrait) {
+      const playheadZ = THREE.MathUtils.lerp(-2.1, 2.1, tlScrub);
+      if (playheadGroup) {
+        playheadGroup.position.x = 0;
+        playheadGroup.position.z = playheadZ;
+      }
+      timelineClips.forEach((clip) => {
+        const hit = playheadZ >= clip.minZ && playheadZ <= clip.maxZ;
+        clip.mesh.position.y = THREE.MathUtils.lerp(clip.mesh.position.y, hit ? clip.baseY + 0.34 : clip.baseY, damp);
+        clip.topMat.emissiveIntensity = THREE.MathUtils.lerp(clip.topMat.emissiveIntensity, hit ? 0.42 : 0.06, damp);
+      });
+    } else {
+      const playheadX = THREE.MathUtils.lerp(-5.4, 5.4, tlScrub);
+      if (playheadGroup) {
+        playheadGroup.position.z = 0;
+        playheadGroup.position.x = playheadX;
+      }
+      timelineClips.forEach((clip) => {
+        const hit = playheadX >= clip.minX && playheadX <= clip.maxX;
+        clip.mesh.position.y = THREE.MathUtils.lerp(clip.mesh.position.y, hit ? clip.baseY + 0.3 : clip.baseY, damp);
+        clip.topMat.emissiveIntensity = THREE.MathUtils.lerp(clip.topMat.emissiveIntensity, hit ? 0.38 : 0.06, damp);
+      });
+    }
 
     // Stage 4: 9:16 Reel Deck & Case Study (0.40 -> 0.61)
-    const wkIn = THREE.MathUtils.smoothstep(p, 0.39, 0.45);
-    const wkOut = THREE.MathUtils.smoothstep(p, 0.56, 0.62);
-    const deckCursor = THREE.MathUtils.clamp((p - 0.42) / 0.16, 0, 1) * (deckCards.length - 1);
+    const wkIn = THREE.MathUtils.smoothstep(p, 0.39, 0.43);
+    const wkOut = THREE.MathUtils.smoothstep(p, 0.57, 0.62);
+    const deckCursor = wasPortrait
+      ? dwellCursor((p - 0.42) / 0.16, deckCards.length)
+      : THREE.MathUtils.clamp((p - 0.42) / 0.16, 0, 1) * (deckCards.length - 1);
     workDeckGroup.visible = wkIn > 0.005 && wkOut < 0.995;
     deckCards.forEach((card, idx) => {
       const rel = idx - deckCursor;
       const absRel = Math.abs(rel);
       const isHov = state.hoveredObj === card;
-      card.position.lerp(new THREE.Vector3(rel * (wasPortrait ? 1.45 : 1.95), -absRel * 0.12 + (isHov ? 0.08 : 0) + wkOut * 1.6, 2.0 - absRel * 1.5 - wkOut * 5.0), damp);
+      const xSpacing = wasPortrait ? 5.2 : 1.95;
+      card.position.lerp(new THREE.Vector3(rel * xSpacing, -absRel * 0.12 + (isHov ? 0.08 : 0) + wkOut * 1.6, 2.0 - absRel * 1.5 - wkOut * 5.0), damp);
       card.rotation.y = THREE.MathUtils.lerp(card.rotation.y, -rel * 0.24 + state.mouse.x * 0.1, damp);
       card.rotation.x = THREE.MathUtils.lerp(card.rotation.x, -state.mouse.y * 0.07, damp);
       const sc = Math.max(0.01, wkIn * THREE.MathUtils.clamp(1.04 - absRel * 0.14, 0.66, 1.04) * (isHov ? 1.03 : 1) * (1 - wkOut * 0.35));
       card.scale.setScalar(sc);
-      card.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.28, 0.24, 1) * wkIn * (1 - wkOut);
+      const alphaDecay = wasPortrait ? 1.15 : 0.28;
+      card.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * alphaDecay, wasPortrait ? 0 : 0.24, 1) * wkIn * (1 - wkOut);
     });
 
     // Stage 5: Services (0.58 -> 0.74)
-    const svIn = THREE.MathUtils.smoothstep(p, 0.57, 0.63);
-    const svOut = THREE.MathUtils.smoothstep(p, 0.69, 0.75);
+    const svIn = THREE.MathUtils.smoothstep(p, 0.57, 0.61);
+    const svOut = THREE.MathUtils.smoothstep(p, 0.70, 0.75);
     servicesGroup.visible = svIn > 0.005 && svOut < 0.995;
     servicesGroup.position.z = THREE.MathUtils.lerp(-5.5, wasPortrait ? 1.6 : 0.2, svIn) + svOut * 5.5;
     servicesGroup.rotation.y = state.mouse.x * 0.1;
     servicesGroup.rotation.x = -state.mouse.y * 0.06;
-    const svcCursor = THREE.MathUtils.clamp((p - 0.59) / 0.12, 0, 1) * (serviceMeshes.length - 1);
+    const svcCursor = dwellCursor((p - 0.59) / 0.12, serviceMeshes.length);
     serviceMeshes.forEach((m, idx) => {
       if (wasPortrait) {
         const rel = idx - svcCursor;
         const absRel = Math.abs(rel);
-        m.position.set(rel * 2.1, -absRel * 0.12, -absRel * 1.4);
-        m.rotation.y = -rel * 0.18;
-        m.scale.setScalar(Math.max(0.01, svIn * THREE.MathUtils.clamp(1 - absRel * 0.18, 0.6, 1) * (1 - svOut * 0.2)));
-        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.45, 0.1, 1) * svIn * (1 - svOut);
+        m.position.set(rel * 5.6, -absRel * 0.1, -absRel * 1.2);
+        m.rotation.y = -rel * 0.15;
+        m.scale.setScalar(Math.max(0.01, svIn * THREE.MathUtils.clamp(1 - absRel * 0.15, 0.7, 1) * (1 - svOut * 0.2)));
+        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 1.15, 0, 1) * svIn * (1 - svOut);
       } else {
         m.position.y = m.userData.baseY + Math.sin(elapsed * 1.2 + idx * 0.7) * 0.04;
         m.scale.setScalar(Math.max(0.01, svIn * (1 - svOut * 0.2)));
@@ -1094,20 +1151,20 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     });
 
     // Stage 6: About (0.71 -> 0.84)
-    const abIn = THREE.MathUtils.smoothstep(p, 0.70, 0.76);
+    const abIn = THREE.MathUtils.smoothstep(p, 0.70, 0.74);
     const abOut = THREE.MathUtils.smoothstep(p, 0.80, 0.85);
     aboutGroup.visible = abIn > 0.005 && abOut < 0.995;
     aboutGroup.position.z = THREE.MathUtils.lerp(-5.0, wasPortrait ? 1.8 : 0.6, abIn) + abOut * 5.5;
     aboutGroup.rotation.y = state.mouse.x * 0.1;
-    const abtCursor = THREE.MathUtils.clamp((p - 0.73) / 0.07, 0, 1) * (aboutMeshes.length - 1);
+    const abtCursor = dwellCursor((p - 0.73) / 0.08, aboutMeshes.length);
     aboutMeshes.forEach((m, idx) => {
       if (wasPortrait) {
         const rel = idx - abtCursor;
         const absRel = Math.abs(rel);
-        m.position.set(rel * 2.2, 0, -absRel * 1.4);
-        m.rotation.y = -rel * 0.18;
-        m.scale.setScalar(Math.max(0.01, abIn * THREE.MathUtils.clamp(1 - absRel * 0.18, 0.65, 1) * (1 - abOut * 0.2)));
-        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.55, 0.15, 1) * abIn * (1 - abOut);
+        m.position.set(rel * 5.6, 0, -absRel * 1.2);
+        m.rotation.y = -rel * 0.15;
+        m.scale.setScalar(Math.max(0.01, abIn * THREE.MathUtils.clamp(1 - absRel * 0.15, 0.7, 1) * (1 - abOut * 0.2)));
+        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 1.15, 0, 1) * abIn * (1 - abOut);
       } else {
         m.scale.setScalar(Math.max(0.01, abIn * (1 - abOut * 0.2)));
         m.userData.faceMat.opacity = abIn * (1 - abOut);
@@ -1115,26 +1172,44 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     });
 
     // Stage 7: Beyond Editing (0.81 -> 0.94)
-    const ndIn = THREE.MathUtils.smoothstep(p, 0.80, 0.86);
-    const ndOut = THREE.MathUtils.smoothstep(p, 0.89, 0.95);
+    const ndIn = THREE.MathUtils.smoothstep(p, 0.80, 0.84);
+    const ndOut = THREE.MathUtils.smoothstep(p, 0.90, 0.95);
     nodeGroup.visible = ndIn > 0.005 && ndOut < 0.995;
     nodeGroup.position.z = THREE.MathUtils.lerp(-5.5, wasPortrait ? 2.2 : 0.35, ndIn) + ndOut * 6.0;
     nodeGroup.rotation.y = state.mouse.x * 0.12;
     nodeGroup.rotation.x = -state.mouse.y * 0.06;
-    const ndCursor = THREE.MathUtils.clamp((p - 0.82) / 0.08, 0, 1) * (nodeMeshes.length - 1);
+    const ndCursor = dwellCursor((p - 0.82) / 0.09, nodeMeshes.length);
     nodeMeshes.forEach((m, idx) => {
       if (wasPortrait) {
         const rel = idx - ndCursor;
         const absRel = Math.abs(rel);
-        m.position.set(rel * 2.1, -absRel * 0.12, -absRel * 1.4);
-        m.rotation.y = -rel * 0.18;
-        m.scale.setScalar(Math.max(0.01, ndIn * THREE.MathUtils.clamp(1 - absRel * 0.18, 0.6, 1) * (1 - ndOut * 0.2)));
-        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.45, 0.1, 1) * ndIn * (1 - ndOut);
+        m.position.set(rel * 5.6, -absRel * 0.1, -absRel * 1.2);
+        m.rotation.y = -rel * 0.15;
+        m.scale.setScalar(Math.max(0.01, ndIn * THREE.MathUtils.clamp(1 - absRel * 0.15, 0.7, 1) * (1 - ndOut * 0.2)));
+        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 1.15, 0, 1) * ndIn * (1 - ndOut);
       } else {
         m.position.y = m.userData.basePos.y + Math.sin(elapsed * 1.45 + idx * 1.15) * 0.06;
         m.scale.setScalar(Math.max(0.01, ndIn * (1 - ndOut * 0.2)));
       }
     });
+
+    // Update Mobile Prev/Next Card Nav visibility & counter
+    if (mobileCardNav) {
+      let nextNav = null;
+      if (wasPortrait) {
+        if (p >= 0.40 && p < 0.59) nextNav = { start: 0.42, span: 0.16, count: deckCards.length, index: Math.round(deckCursor) };
+        else if (p >= 0.58 && p < 0.71) nextNav = { start: 0.59, span: 0.12, count: serviceMeshes.length, index: Math.round(svcCursor) };
+        else if (p >= 0.71 && p < 0.81) nextNav = { start: 0.73, span: 0.08, count: aboutMeshes.length, index: Math.round(abtCursor) };
+        else if (p >= 0.81 && p < 0.92) nextNav = { start: 0.82, span: 0.09, count: nodeMeshes.length, index: Math.round(ndCursor) };
+      }
+      activeMobileNav = nextNav;
+      mobileCardNav.hidden = !nextNav;
+      if (nextNav && cardCounterEl) {
+        cardCounterEl.textContent = `${nextNav.index + 1} / ${nextNav.count}`;
+        if (cardPrevBtn) cardPrevBtn.disabled = nextNav.index <= 0;
+        if (cardNextBtn) cardNextBtn.disabled = nextNav.index >= nextNav.count - 1;
+      }
+    }
     nodePulses.forEach((po) => {
       po.mesh.position.copy(po.curve.getPointAt((elapsed * 0.48 + po.offset) % 1));
     });
