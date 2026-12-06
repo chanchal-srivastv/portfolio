@@ -168,10 +168,10 @@
           <nav
             id="sections-menu"
             hidden
-            aria-label="Jump to 3D stage"
+            aria-label="Jump to section"
             class="glass-panel absolute right-0 mt-2 w-52 rounded-2xl p-1.5 shadow-2xl flex flex-col gap-0.5 z-50"
           >
-            <button type="button" data-glide="0.00" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">01 · Hero Portal</button>
+            <button type="button" data-glide="0.00" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">01 · Intro</button>
             <button type="button" data-glide="0.16" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">02 · Showreel</button>
             <button type="button" data-glide="0.30" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">03 · Workflow Timeline</button>
             <button type="button" data-glide="0.48" class="text-left px-3 py-2 rounded-xl text-xs font-mono text-[var(--text-secondary)] hover:bg-white/10 hover:text-[var(--text-primary)]">04 · Work &amp; Case Study</button>
@@ -195,12 +195,9 @@
     </div>
   </header>
 
-  <!-- Subtle Bottom Scroll Indicator -->
-  <div id="bottom-scroll-cue" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-1.5">
-    <span id="scroll-cue-label" class="text-[10px] font-mono uppercase tracking-[0.22em] text-[var(--text-muted)] text-center whitespace-nowrap">
-      STAGE 01 / 08 · ANAMORPHIC PORTAL
-    </span>
-    <div class="w-28 h-0.5 rounded-full bg-white/10 overflow-hidden">
+  <!-- Subtle Bottom Scroll Progress Bar -->
+  <div id="bottom-scroll-cue" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
+    <div class="w-32 h-0.5 rounded-full bg-white/10 overflow-hidden">
       <div id="scroll-progress-bar" class="h-full bg-[var(--accent)] w-0"></div>
     </div>
   </div>

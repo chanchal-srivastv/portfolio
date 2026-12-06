@@ -69,7 +69,7 @@ const ABOUT_DATA = [
 
 const BEYOND_NODES = [
   {
-    pos: new THREE.Vector3(-3.9, 0.7, -0.4),
+    pos: [-3.9, 0.7, -0.4],
     tag: 'NODE 01 · DESKTOP AI',
     title: '01 · KANGARU AI',
     sub: 'Voice & Screen Context Assistant',
@@ -77,7 +77,7 @@ const BEYOND_NODES = [
     code: 'IN_01',
   },
   {
-    pos: new THREE.Vector3(-1.3, -0.32, 0.35),
+    pos: [-1.3, -0.32, 0.35],
     tag: 'NODE 02 · OFFLINE LLM',
     title: '02 · LOCAL AI',
     sub: 'Portable USB Inference',
@@ -85,7 +85,7 @@ const BEYOND_NODES = [
     code: 'PROC_02',
   },
   {
-    pos: new THREE.Vector3(1.3, 0.72, -0.15),
+    pos: [1.3, 0.72, -0.15],
     tag: 'NODE 03 · SECURITY',
     title: '03 · CYBERSECURITY',
     sub: 'Linux, OSINT & Burp Suite',
@@ -93,7 +93,7 @@ const BEYOND_NODES = [
     code: 'SEC_03',
   },
   {
-    pos: new THREE.Vector3(3.9, -0.25, 0.4),
+    pos: [3.9, -0.25, 0.4],
     tag: 'NODE 04 · SYSTEMS & HW',
     title: '04 · PROGRAMMING',
     sub: 'Python, Java, C++ & Arduino',
@@ -255,7 +255,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
 
     ctx.fillStyle = pal.primaryHex;
     ctx.font = '500 22px "JetBrains Mono", monospace';
-    ctx.fillText('[ 2.39:1 ANAMORPHIC GATE · SCROLL TO ENTER TIMELINE ]', w / 2, 700);
+    ctx.fillText('SCROLL TO EXPLORE WORK & WORKFLOW ↓', w / 2, 695);
     return finalizeTex(c);
   }
 
@@ -402,18 +402,18 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     ctx.closePath();
     ctx.fill();
 
-    // Bottom title + summary
+    // Bottom title + summary (with safe margin above footer CTA)
     ctx.fillStyle = pal.secondaryHex;
-    ctx.font = '800 54px "Manrope", sans-serif';
-    drawWrappedText(ctx, proj.title, 52, h - 380, w - 104, 66);
+    ctx.font = '800 50px "Manrope", sans-serif';
+    drawWrappedText(ctx, proj.title, 52, h - 460, w - 104, 62);
 
     ctx.fillStyle = pal.mutedHex;
-    ctx.font = '400 30px "Inter", sans-serif';
-    drawWrappedText(ctx, proj.summary, 52, h - 220, w - 104, 42);
+    ctx.font = '400 28px "Inter", sans-serif';
+    drawWrappedText(ctx, proj.summary, 52, h - 305, w - 104, 38);
 
     ctx.fillStyle = pal.primaryHex;
     ctx.font = '700 24px "JetBrains Mono", monospace';
-    ctx.fillText('[ CLICK TO PLAY REEL ]', 52, h - 54);
+    ctx.fillText('[ CLICK TO PLAY REEL ]', 52, h - 48);
 
     return finalizeTex(c);
   }
@@ -833,17 +833,18 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     const tubeMat = new THREE.MeshBasicMaterial({ color: pal.primary, transparent: true, opacity: 0.52 });
 
     BEYOND_NODES.forEach((n, idx) => {
+      const vec = new THREE.Vector3(...n.pos);
       const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(n, pal, `● ${n.code} // ACTIVE`), roughness: 0.28 });
       const mesh = new THREE.Mesh(nodeGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
-      mesh.position.copy(n.pos);
-      mesh.userData = { basePos: n.pos.clone(), index: idx };
+      mesh.position.copy(vec);
+      mesh.userData = { basePos: vec, index: idx };
       nodeGroup.add(mesh);
       nodeMeshes.push(mesh);
     });
 
     for (let i = 0; i < BEYOND_NODES.length - 1; i++) {
-      const p0 = BEYOND_NODES[i].pos.clone().add(new THREE.Vector3(1.2, 0, 0));
-      const p3 = BEYOND_NODES[i + 1].pos.clone().add(new THREE.Vector3(-1.2, 0, 0));
+      const p0 = new THREE.Vector3(...BEYOND_NODES[i].pos).add(new THREE.Vector3(1.2, 0, 0));
+      const p3 = new THREE.Vector3(...BEYOND_NODES[i + 1].pos).add(new THREE.Vector3(-1.2, 0, 0));
       const curve = new THREE.CubicBezierCurve3(p0, p0.clone().add(new THREE.Vector3(0.9, 0.45, 0.3)), p3.clone().add(new THREE.Vector3(-0.9, -0.45, -0.3)), p3);
       nodeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.028, 8, false), tubeMat));
       const pulse = new THREE.Mesh(pulseGeo, pulseMat);
@@ -900,7 +901,6 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
   // Animation Loop
   const clock = new THREE.Clock();
   const scrollBarEl = document.getElementById('scroll-progress-bar');
-  const scrollLabelEl = document.getElementById('scroll-cue-label');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function animate() {
@@ -918,13 +918,6 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
 
     const p = state.masterProgress;
     if (scrollBarEl) scrollBarEl.style.width = `${(p * 100).toFixed(1)}%`;
-    if (scrollLabelEl) {
-      let label = STAGE_LABELS[0][1];
-      for (const [minP, text] of STAGE_LABELS) {
-        if (p >= minP) label = text;
-      }
-      scrollLabelEl.textContent = label;
-    }
 
     raycaster.setFromCamera(state.ndc, camera);
     const visibleTargets = interactiveMeshes.filter((m) => m.parent && m.parent.visible);
