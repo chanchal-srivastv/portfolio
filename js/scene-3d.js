@@ -517,7 +517,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
 
   function makeInfoCardTex(item, pal, footerLabel = '', isPortrait = false) {
     const w = isPortrait ? 900 : 1024;
-    const h = isPortrait ? 700 : 640;
+    const h = isPortrait ? 760 : 640;
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
@@ -531,31 +531,31 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     ctx.strokeRect(3, 3, w - 6, h - 6);
 
     ctx.fillStyle = pal.primaryHex;
-    ctx.font = `700 ${isPortrait ? 26 : 24}px "JetBrains Mono", monospace`;
-    ctx.fillText(item.tag, 44, 70);
+    ctx.font = `700 ${isPortrait ? 30 : 24}px "JetBrains Mono", monospace`;
+    ctx.fillText(item.tag, 48, 76);
 
     ctx.fillStyle = pal.secondaryHex;
-    ctx.font = `800 ${isPortrait ? 50 : 48}px "Manrope", sans-serif`;
-    ctx.fillText(item.title, 44, 150);
+    ctx.font = `800 ${isPortrait ? 60 : 48}px "Manrope", sans-serif`;
+    ctx.fillText(item.title, 48, 162);
 
     if (item.sub) {
       ctx.fillStyle = pal.primaryHex;
-      ctx.font = `600 ${isPortrait ? 30 : 28}px "Inter", sans-serif`;
-      ctx.fillText(item.sub, 44, 204);
+      ctx.font = `600 ${isPortrait ? 34 : 28}px "Inter", sans-serif`;
+      ctx.fillText(item.sub, 48, 220);
     }
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(44, 236); ctx.lineTo(w - 44, 236); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(48, 252); ctx.lineTo(w - 48, 252); ctx.stroke();
 
     ctx.fillStyle = pal.mutedHex;
-    ctx.font = `400 ${isPortrait ? 38 : 32}px "Inter", sans-serif`;
-    drawWrappedText(ctx, item.desc, 44, 298, w - 88, isPortrait ? 52 : 46);
+    ctx.font = `400 ${isPortrait ? 44 : 32}px "Inter", sans-serif`;
+    drawWrappedText(ctx, item.desc, 48, 320, w - 96, isPortrait ? 60 : 46);
 
     if (footerLabel) {
       ctx.fillStyle = pal.primaryHex;
-      ctx.font = `600 ${isPortrait ? 24 : 22}px "JetBrains Mono", monospace`;
-      ctx.fillText(footerLabel, 44, h - 44);
+      ctx.font = `600 ${isPortrait ? 26 : 22}px "JetBrains Mono", monospace`;
+      ctx.fillText(footerLabel, 48, h - 46);
     }
     return finalizeTex(c);
   }
@@ -866,16 +866,14 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     deckCards.push(csCard);
     interactiveMeshes.push(csCard);
 
-    // 5. SERVICES MATRIX (3x2 desktop, 2x3 portrait)
-    const svcGeo = new THREE.BoxGeometry(isPortrait ? 2.1 : 2.65, isPortrait ? 1.62 : 1.65, 0.1);
+    // 5. SERVICES MATRIX (3x2 desktop, full-width single-focus cards on portrait)
+    const svcGeo = new THREE.BoxGeometry(isPortrait ? 4.1 : 2.65, isPortrait ? 3.45 : 1.65, 0.1);
     SERVICES_DATA.forEach((svc, idx) => {
-      const col = isPortrait ? idx % 2 : idx % 3;
-      const row = isPortrait ? Math.floor(idx / 2) : Math.floor(idx / 3);
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
       const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(svc, pal, 'SERVICE // DAVINCI', isPortrait), roughness: 0.28, transparent: true });
       const mesh = new THREE.Mesh(svcGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
-      if (isPortrait) {
-        mesh.position.set((col - 0.5) * 2.25, (1 - row) * 1.78, 0);
-      } else {
+      if (!isPortrait) {
         mesh.position.set((col - 1) * 2.95, (0.5 - row) * 1.95, -Math.abs(col - 1) * 0.45);
         mesh.rotation.y = (1 - col) * 0.14;
       }
@@ -884,14 +882,12 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       serviceMeshes.push(mesh);
     });
 
-    // 6. ABOUT SLABS (2x1 desktop, 1x2 stacked portrait)
-    const abtGeo = new THREE.BoxGeometry(isPortrait ? 4.2 : 4.1, isPortrait ? 2.6 : 2.55, 0.12);
+    // 6. ABOUT SLABS (2x1 desktop, full-width single-focus cards on portrait)
+    const abtGeo = new THREE.BoxGeometry(isPortrait ? 4.2 : 4.1, isPortrait ? 3.55 : 2.55, 0.12);
     ABOUT_DATA.forEach((abt, idx) => {
       const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(abt, pal, 'ABOUT // CHANCHAL', isPortrait), roughness: 0.28, transparent: true });
       const mesh = new THREE.Mesh(abtGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
-      if (isPortrait) {
-        mesh.position.set(0, idx === 0 ? 1.45 : -1.45, 0);
-      } else {
+      if (!isPortrait) {
         mesh.position.set(idx === 0 ? -2.25 : 2.25, 0, -0.2);
         mesh.rotation.y = idx === 0 ? 0.14 : -0.14;
       }
@@ -900,44 +896,37 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       aboutMeshes.push(mesh);
     });
 
-    // 7. BEYOND EDITING NODE GRAPH (4-across desktop, 2x2 portrait)
-    const nodeGeo = new THREE.BoxGeometry(isPortrait ? 2.1 : 2.35, isPortrait ? 1.65 : 1.56, 0.14);
+    // 7. BEYOND EDITING NODE GRAPH (4-across desktop, full-width single-focus cards on portrait)
+    const nodeGeo = new THREE.BoxGeometry(isPortrait ? 4.1 : 2.35, isPortrait ? 3.45 : 1.56, 0.14);
     const pulseGeo = new THREE.SphereGeometry(0.085, 16, 16);
     const pulseMat = new THREE.MeshBasicMaterial({ color: pal.secondary });
     const tubeMat = new THREE.MeshBasicMaterial({ color: pal.primary, transparent: true, opacity: 0.52 });
 
-    const portraitNodeCoords = [
-      [-1.12, 1.05, 0.15],
-      [1.12, 1.05, -0.15],
-      [-1.12, -1.05, -0.15],
-      [1.12, -1.05, 0.15],
-    ];
-
     BEYOND_NODES.forEach((n, idx) => {
-      const vec = new THREE.Vector3(...(isPortrait ? portraitNodeCoords[idx] : n.pos));
-      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(n, pal, `● ${n.code} // ACTIVE`, isPortrait), roughness: 0.28 });
+      const vec = new THREE.Vector3(...n.pos);
+      const mat = new THREE.MeshStandardMaterial({ map: makeInfoCardTex(n, pal, `● ${n.code} // ACTIVE`, isPortrait), roughness: 0.28, transparent: true });
       const mesh = new THREE.Mesh(nodeGeo, [sideMat, sideMat, sideMat, sideMat, mat, sideMat]);
-      mesh.position.copy(vec);
-      mesh.userData = { basePos: vec, index: idx };
+      if (!isPortrait) mesh.position.copy(vec);
+      mesh.userData = { basePos: vec, faceMat: mat, index: idx };
       nodeGroup.add(mesh);
       nodeMeshes.push(mesh);
     });
 
-    for (let i = 0; i < BEYOND_NODES.length - 1; i++) {
-      const posA = nodeMeshes[i].userData.basePos;
-      const posB = nodeMeshes[i + 1].userData.basePos;
-      const curve = isPortrait
-        ? new THREE.CubicBezierCurve3(posA.clone(), posA.clone().lerp(posB, 0.33).add(new THREE.Vector3(0, 0.2, 0.3)), posA.clone().lerp(posB, 0.67).add(new THREE.Vector3(0, -0.2, -0.3)), posB.clone())
-        : new THREE.CubicBezierCurve3(
-            posA.clone().add(new THREE.Vector3(1.2, 0, 0)),
-            posA.clone().add(new THREE.Vector3(2.1, 0.45, 0.3)),
-            posB.clone().add(new THREE.Vector3(-2.1, -0.45, -0.3)),
-            posB.clone().add(new THREE.Vector3(-1.2, 0, 0))
-          );
-      nodeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.028, 8, false), tubeMat));
-      const pulse = new THREE.Mesh(pulseGeo, pulseMat);
-      nodeGroup.add(pulse);
-      nodePulses.push({ mesh: pulse, curve, offset: i * 0.33 });
+    if (!isPortrait) {
+      for (let i = 0; i < BEYOND_NODES.length - 1; i++) {
+        const posA = nodeMeshes[i].userData.basePos;
+        const posB = nodeMeshes[i + 1].userData.basePos;
+        const curve = new THREE.CubicBezierCurve3(
+          posA.clone().add(new THREE.Vector3(1.2, 0, 0)),
+          posA.clone().add(new THREE.Vector3(2.1, 0.45, 0.3)),
+          posB.clone().add(new THREE.Vector3(-2.1, -0.45, -0.3)),
+          posB.clone().add(new THREE.Vector3(-1.2, 0, 0))
+        );
+        nodeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.028, 8, false), tubeMat));
+        const pulse = new THREE.Mesh(pulseGeo, pulseMat);
+        nodeGroup.add(pulse);
+        nodePulses.push({ mesh: pulse, curve, offset: i * 0.33 });
+      }
     }
 
     // 8. CONTACT SLATE
@@ -1081,40 +1070,70 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       card.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.28, 0.24, 1) * wkIn * (1 - wkOut);
     });
 
-    // Stage 5: Services Matrix (0.58 -> 0.74)
+    // Stage 5: Services (0.58 -> 0.74)
     const svIn = THREE.MathUtils.smoothstep(p, 0.57, 0.63);
     const svOut = THREE.MathUtils.smoothstep(p, 0.69, 0.75);
     servicesGroup.visible = svIn > 0.005 && svOut < 0.995;
-    servicesGroup.position.z = THREE.MathUtils.lerp(-5.5, 0.2, svIn) + svOut * 5.5;
+    servicesGroup.position.z = THREE.MathUtils.lerp(-5.5, wasPortrait ? 1.6 : 0.2, svIn) + svOut * 5.5;
     servicesGroup.rotation.y = state.mouse.x * 0.1;
     servicesGroup.rotation.x = -state.mouse.y * 0.06;
+    const svcCursor = THREE.MathUtils.clamp((p - 0.59) / 0.12, 0, 1) * (serviceMeshes.length - 1);
     serviceMeshes.forEach((m, idx) => {
-      m.position.y = m.userData.baseY + Math.sin(elapsed * 1.2 + idx * 0.7) * 0.04;
-      m.scale.setScalar(Math.max(0.01, svIn * (1 - svOut * 0.2)));
-      m.userData.faceMat.opacity = svIn * (1 - svOut);
+      if (wasPortrait) {
+        const rel = idx - svcCursor;
+        const absRel = Math.abs(rel);
+        m.position.set(rel * 2.1, -absRel * 0.12, -absRel * 1.4);
+        m.rotation.y = -rel * 0.18;
+        m.scale.setScalar(Math.max(0.01, svIn * THREE.MathUtils.clamp(1 - absRel * 0.18, 0.6, 1) * (1 - svOut * 0.2)));
+        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.45, 0.1, 1) * svIn * (1 - svOut);
+      } else {
+        m.position.y = m.userData.baseY + Math.sin(elapsed * 1.2 + idx * 0.7) * 0.04;
+        m.scale.setScalar(Math.max(0.01, svIn * (1 - svOut * 0.2)));
+        m.userData.faceMat.opacity = svIn * (1 - svOut);
+      }
     });
 
-    // Stage 6: About Slabs (0.71 -> 0.84)
+    // Stage 6: About (0.71 -> 0.84)
     const abIn = THREE.MathUtils.smoothstep(p, 0.70, 0.76);
     const abOut = THREE.MathUtils.smoothstep(p, 0.80, 0.85);
     aboutGroup.visible = abIn > 0.005 && abOut < 0.995;
-    aboutGroup.position.z = THREE.MathUtils.lerp(-5.0, 0.6, abIn) + abOut * 5.5;
+    aboutGroup.position.z = THREE.MathUtils.lerp(-5.0, wasPortrait ? 1.8 : 0.6, abIn) + abOut * 5.5;
     aboutGroup.rotation.y = state.mouse.x * 0.1;
-    aboutMeshes.forEach((m) => {
-      m.scale.setScalar(Math.max(0.01, abIn * (1 - abOut * 0.2)));
-      m.userData.faceMat.opacity = abIn * (1 - abOut);
+    const abtCursor = THREE.MathUtils.clamp((p - 0.73) / 0.07, 0, 1) * (aboutMeshes.length - 1);
+    aboutMeshes.forEach((m, idx) => {
+      if (wasPortrait) {
+        const rel = idx - abtCursor;
+        const absRel = Math.abs(rel);
+        m.position.set(rel * 2.2, 0, -absRel * 1.4);
+        m.rotation.y = -rel * 0.18;
+        m.scale.setScalar(Math.max(0.01, abIn * THREE.MathUtils.clamp(1 - absRel * 0.18, 0.65, 1) * (1 - abOut * 0.2)));
+        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.55, 0.15, 1) * abIn * (1 - abOut);
+      } else {
+        m.scale.setScalar(Math.max(0.01, abIn * (1 - abOut * 0.2)));
+        m.userData.faceMat.opacity = abIn * (1 - abOut);
+      }
     });
 
-    // Stage 7: Beyond Editing Node Graph (0.81 -> 0.94)
+    // Stage 7: Beyond Editing (0.81 -> 0.94)
     const ndIn = THREE.MathUtils.smoothstep(p, 0.80, 0.86);
     const ndOut = THREE.MathUtils.smoothstep(p, 0.89, 0.95);
     nodeGroup.visible = ndIn > 0.005 && ndOut < 0.995;
-    nodeGroup.position.z = THREE.MathUtils.lerp(-5.5, 0.35, ndIn) + ndOut * 6.0;
+    nodeGroup.position.z = THREE.MathUtils.lerp(-5.5, wasPortrait ? 2.2 : 0.35, ndIn) + ndOut * 6.0;
     nodeGroup.rotation.y = state.mouse.x * 0.12;
     nodeGroup.rotation.x = -state.mouse.y * 0.06;
+    const ndCursor = THREE.MathUtils.clamp((p - 0.82) / 0.08, 0, 1) * (nodeMeshes.length - 1);
     nodeMeshes.forEach((m, idx) => {
-      m.position.y = m.userData.basePos.y + Math.sin(elapsed * 1.45 + idx * 1.15) * 0.06;
-      m.scale.setScalar(Math.max(0.01, ndIn * (1 - ndOut * 0.2)));
+      if (wasPortrait) {
+        const rel = idx - ndCursor;
+        const absRel = Math.abs(rel);
+        m.position.set(rel * 2.1, -absRel * 0.12, -absRel * 1.4);
+        m.rotation.y = -rel * 0.18;
+        m.scale.setScalar(Math.max(0.01, ndIn * THREE.MathUtils.clamp(1 - absRel * 0.18, 0.6, 1) * (1 - ndOut * 0.2)));
+        m.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * 0.45, 0.1, 1) * ndIn * (1 - ndOut);
+      } else {
+        m.position.y = m.userData.basePos.y + Math.sin(elapsed * 1.45 + idx * 1.15) * 0.06;
+        m.scale.setScalar(Math.max(0.01, ndIn * (1 - ndOut * 0.2)));
+      }
     });
     nodePulses.forEach((po) => {
       po.mesh.position.copy(po.curve.getPointAt((elapsed * 0.48 + po.offset) % 1));
@@ -1124,7 +1143,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     const ctIn = THREE.MathUtils.smoothstep(p, 0.89, 0.96);
     contactGroup.visible = ctIn > 0.005;
     if (contactMesh) {
-      contactGroup.position.z = THREE.MathUtils.lerp(-6.0, 0.2, ctIn);
+      contactGroup.position.z = THREE.MathUtils.lerp(-6.0, wasPortrait ? 1.2 : 0.2, ctIn);
       contactGroup.position.y = Math.sin(elapsed * 1.2) * 0.03;
       contactGroup.rotation.y = state.mouse.x * 0.08;
       contactGroup.rotation.x = -state.mouse.y * 0.05;
@@ -1146,7 +1165,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     // Responsive Portrait Camera Scaling + Catmull-Rom Flight
     const aspect = window.innerWidth / window.innerHeight;
     const isPortraitNow = aspect < 0.85;
-    const portraitDist = isPortraitNow ? 1.24 : 1.0;
+    const portraitDist = isPortraitNow ? 1.12 : 1.0;
     const baseFov = isPortraitNow ? 52 : 45;
     const targetFov = baseFov + Math.sin(p * Math.PI * 2) * 2.0;
     if (Math.abs(camera.fov - targetFov) > 0.02) {
