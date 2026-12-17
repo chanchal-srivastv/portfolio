@@ -104,13 +104,13 @@ const BEYOND_NODES = [
 
 const STAGE_LABELS = [
   [0.00, 'Intro'],
-  [0.11, '02 · Showreel'],
-  [0.24, '03 · DaVinci Resolve Workflow'],
-  [0.40, '04 · Selected Editing Work'],
-  [0.58, '05 · Services'],
-  [0.70, '06 · About'],
-  [0.815, '07 · Beyond Editing'],
-  [0.95, '08 · Contact'],
+  [0.10, '02 · Showreel'],
+  [0.23, '03 · DaVinci Resolve Workflow'],
+  [0.39, '04 · Selected Editing Work'],
+  [0.59, '05 · Services'],
+  [0.74, '06 · About'],
+  [0.85, '07 · Beyond Editing'],
+  [0.97, '08 · Contact'],
 ];
 
 function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -539,8 +539,8 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     ctx.fillRect(0, 0, w, h);
 
     if (variant === 'tech') {
-      /* Tech / Terminal Blueprint Style */
-      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+      /* Tech / Node Blueprint Card (Same Theme Colors, Distinct Layout) */
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
       ctx.lineWidth = 1.5;
       for (let gx = 0; gx < w; gx += 64) {
         ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
@@ -548,25 +548,28 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       for (let gy = 0; gy < h; gy += 64) {
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
       }
-      ctx.fillStyle = pal.accent2Hex;
-      ctx.fillRect(0, 0, w, 10);
-      ctx.strokeStyle = pal.accent2Hex;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(2, 2, w - 4, h - 4);
-    } else if (variant === 'about') {
-      /* Editorial Manifesto Style */
-      ctx.strokeStyle = pal.accent2Hex;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(18, 18, w - 36, h - 36);
       ctx.strokeStyle = pal.cardBorder;
       ctx.lineWidth = 6;
       ctx.strokeRect(3, 3, w - 6, h - 6);
+      /* Node I/O port tabs on left & right edges */
+      ctx.fillStyle = pal.primaryHex;
+      ctx.fillRect(0, h / 2 - 36, 12, 72);
+      ctx.fillRect(w - 12, h / 2 - 36, 12, 72);
+    } else if (variant === 'about') {
+      /* Editorial Story Card (Same Theme Colors, Corner L-Brackets + Quote Bar) */
+      ctx.strokeStyle = pal.cardBorder;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, w - 4, h - 4);
 
-      ctx.fillStyle = pal.accent2Hex;
-      ctx.globalAlpha = 0.14;
-      ctx.font = '800 220px "Manrope", sans-serif';
-      ctx.fillText('“', w - 165, 190);
-      ctx.globalAlpha = 1;
+      ctx.strokeStyle = pal.primaryHex;
+      ctx.lineWidth = 5;
+      const arm = 48;
+      ctx.beginPath(); ctx.moveTo(22, 22 + arm); ctx.lineTo(22, 22); ctx.lineTo(22 + arm, 22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w - 22 - arm, h - 22); ctx.lineTo(w - 22, h - 22); ctx.lineTo(w - 22, h - 22 - arm); ctx.stroke();
+
+      /* Vertical quote bar beside paragraph */
+      ctx.fillStyle = pal.primaryHex;
+      ctx.fillRect(52, 272, 4, h - 380);
     } else {
       /* Service Deliverable Card (Left Accent Bar + Watermark Index) */
       ctx.fillStyle = pal.primaryHex;
@@ -587,33 +590,38 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       }
     }
 
-    const headerColor = variant === 'tech' || variant === 'about' ? pal.accent2Hex : pal.primaryHex;
-    ctx.fillStyle = headerColor;
-    ctx.font = `700 ${isPortrait ? 30 : 24}px "JetBrains Mono", monospace`;
-    ctx.fillText(variant === 'tech' ? `> ${item.tag}` : item.tag, 52, 78);
+    ctx.fillStyle = pal.primaryHex;
+    ctx.font = `700 ${isPortrait ? 28 : 24}px "JetBrains Mono", monospace`;
+    ctx.fillText(variant === 'tech' ? `> ${item.tag}` : item.tag, 54, 76);
 
     ctx.fillStyle = pal.secondaryHex;
-    ctx.font = `800 ${isPortrait ? 58 : 48}px "Manrope", sans-serif`;
-    ctx.fillText(item.title, 52, 162);
+    ctx.font = `800 ${isPortrait ? 56 : 48}px "Manrope", sans-serif`;
+    ctx.fillText(item.title, 54, 158);
 
     if (item.sub) {
-      ctx.fillStyle = headerColor;
-      ctx.font = `600 ${isPortrait ? 32 : 28}px "Inter", sans-serif`;
-      ctx.fillText(item.sub, 52, 218);
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = `600 ${isPortrait ? 30 : 28}px "Inter", sans-serif`;
+      ctx.fillText(item.sub, 54, 212);
     }
 
     ctx.strokeStyle = 'rgba(255,255,255,0.14)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(52, 250); ctx.lineTo(w - 52, 250); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(54, 242); ctx.lineTo(w - 54, 242); ctx.stroke();
+
+    const isLongAbout = variant === 'about' && isPortrait;
+    const bodyX = variant === 'about' ? 76 : 54;
+    const bodyY = isLongAbout ? 292 : 310;
+    const bodySize = isLongAbout ? 35 : (isPortrait ? 43 : 32);
+    const bodyLineH = isLongAbout ? 48 : (isPortrait ? 58 : 46);
 
     ctx.fillStyle = pal.mutedHex;
-    ctx.font = `400 ${isPortrait ? 44 : 32}px "Inter", sans-serif`;
-    drawWrappedText(ctx, item.desc, 52, 318, w - 104, isPortrait ? 60 : 46);
+    ctx.font = `400 ${bodySize}px "Inter", sans-serif`;
+    drawWrappedText(ctx, item.desc, bodyX, bodyY, w - bodyX - 54, bodyLineH);
 
     if (footerLabel) {
-      ctx.fillStyle = headerColor;
-      ctx.font = `600 ${isPortrait ? 26 : 22}px "JetBrains Mono", monospace`;
-      ctx.fillText(footerLabel, 52, h - 48);
+      ctx.fillStyle = pal.primaryHex;
+      ctx.font = `600 ${isPortrait ? 24 : 22}px "JetBrains Mono", monospace`;
+      ctx.fillText(footerLabel, 54, h - 42);
     }
     return finalizeTex(c);
   }
@@ -713,7 +721,7 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     const isPortrait = window.innerWidth / window.innerHeight < 0.85;
     wasPortrait = isPortrait;
     const runway = document.getElementById('master-runway');
-    if (runway) runway.style.height = isPortrait ? '2600vh' : '1400vh';
+    if (runway) runway.style.height = isPortrait ? '2800vh' : '1400vh';
     const pal = PALETTES[state.theme];
     scene.background = new THREE.Color(pal.bg);
     scene.fog = new THREE.FogExp2(pal.fog, 0.03);
@@ -1200,12 +1208,12 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       });
     }
 
-    // Stage 4: 9:16 Reel Deck & Case Study (0.40 -> 0.61)
-    const wkIn = THREE.MathUtils.smoothstep(p, 0.39, 0.43);
-    const wkOut = THREE.MathUtils.smoothstep(p, 0.57, 0.62);
+    // Stage 4: 9:16 Reel Deck & Case Study (0.39 -> 0.60)
+    const wkIn = THREE.MathUtils.smoothstep(p, 0.39, 0.415);
+    const wkOut = THREE.MathUtils.smoothstep(p, 0.575, 0.60);
     const deckCursor = wasPortrait
-      ? dwellCursor((p - 0.42) / 0.16, deckCards.length)
-      : THREE.MathUtils.clamp((p - 0.42) / 0.16, 0, 1) * (deckCards.length - 1);
+      ? dwellCursor((p - 0.425) / 0.13, deckCards.length)
+      : THREE.MathUtils.clamp((p - 0.425) / 0.13, 0, 1) * (deckCards.length - 1);
     workDeckGroup.visible = wkIn > 0.005 && wkOut < 0.995;
     deckCards.forEach((card, idx) => {
       const rel = idx - deckCursor;
@@ -1221,14 +1229,14 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       card.userData.faceMat.opacity = THREE.MathUtils.clamp(1 - absRel * alphaDecay, wasPortrait ? 0 : 0.24, 1) * wkIn * (1 - wkOut);
     });
 
-    // Stage 5: Services (0.58 -> 0.74)
-    const svIn = THREE.MathUtils.smoothstep(p, 0.57, 0.61);
-    const svOut = THREE.MathUtils.smoothstep(p, 0.70, 0.75);
+    // Stage 5: Services (0.595 -> 0.745, buffered so Card 1 & Card 6 dwell 100% visible)
+    const svIn = THREE.MathUtils.smoothstep(p, 0.595, 0.615);
+    const svOut = THREE.MathUtils.smoothstep(p, 0.725, 0.745);
     servicesGroup.visible = svIn > 0.005 && svOut < 0.995;
     servicesGroup.position.z = THREE.MathUtils.lerp(-5.5, wasPortrait ? 1.6 : 0.2, svIn) + svOut * 5.5;
     servicesGroup.rotation.y = state.mouse.x * 0.1;
     servicesGroup.rotation.x = -state.mouse.y * 0.06;
-    const svcCursor = dwellCursor((p - 0.59) / 0.12, serviceMeshes.length);
+    const svcCursor = dwellCursor((p - 0.625) / 0.09, serviceMeshes.length);
     serviceMeshes.forEach((m, idx) => {
       if (wasPortrait) {
         const rel = idx - svcCursor;
@@ -1244,13 +1252,13 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       }
     });
 
-    // Stage 6: About (0.69 -> 0.815)
-    const abIn = THREE.MathUtils.smoothstep(p, 0.69, 0.72);
-    const abOut = THREE.MathUtils.smoothstep(p, 0.79, 0.815);
+    // Stage 6: About (0.74 -> 0.855, buffered so Card 1 & Card 2 dwell 100% visible)
+    const abIn = THREE.MathUtils.smoothstep(p, 0.74, 0.76);
+    const abOut = THREE.MathUtils.smoothstep(p, 0.835, 0.855);
     aboutGroup.visible = abIn > 0.005 && abOut < 0.995;
     aboutGroup.position.z = THREE.MathUtils.lerp(-5.0, wasPortrait ? 1.8 : 0.6, abIn) + abOut * 5.5;
     aboutGroup.rotation.y = state.mouse.x * 0.1;
-    const abtCursor = dwellCursor((p - 0.715) / 0.075, aboutMeshes.length);
+    const abtCursor = dwellCursor((p - 0.77) / 0.045, aboutMeshes.length);
     aboutMeshes.forEach((m, idx) => {
       if (wasPortrait) {
         const rel = idx - abtCursor;
@@ -1265,14 +1273,14 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       }
     });
 
-    // Stage 7: Beyond Editing (0.81 -> 0.96)
-    const ndIn = THREE.MathUtils.smoothstep(p, 0.81, 0.835);
-    const ndOut = THREE.MathUtils.smoothstep(p, 0.935, 0.96);
+    // Stage 7: Beyond Editing (0.85 -> 0.975, buffered so Card 1 & Card 4 dwell 100% visible)
+    const ndIn = THREE.MathUtils.smoothstep(p, 0.85, 0.87);
+    const ndOut = THREE.MathUtils.smoothstep(p, 0.955, 0.975);
     nodeGroup.visible = ndIn > 0.005 && ndOut < 0.995;
     nodeGroup.position.z = THREE.MathUtils.lerp(-5.5, wasPortrait ? 2.2 : 0.35, ndIn) + ndOut * 6.0;
     nodeGroup.rotation.y = state.mouse.x * 0.12;
     nodeGroup.rotation.x = -state.mouse.y * 0.06;
-    const ndCursor = dwellCursor((p - 0.835) / 0.10, nodeMeshes.length);
+    const ndCursor = dwellCursor((p - 0.88) / 0.065, nodeMeshes.length);
     nodeMeshes.forEach((m, idx) => {
       if (wasPortrait) {
         const rel = idx - ndCursor;
@@ -1292,10 +1300,10 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
     if (mobileCardNav) {
       let nextNav = null;
       if (wasPortrait) {
-        if (p >= 0.40 && p < 0.59) nextNav = { start: 0.42, span: 0.16, count: deckCards.length, index: Math.round(deckCursor) };
-        else if (p >= 0.58 && p < 0.70) nextNav = { start: 0.59, span: 0.12, count: serviceMeshes.length, index: Math.round(svcCursor) };
-        else if (p >= 0.70 && p < 0.81) nextNav = { start: 0.715, span: 0.075, count: aboutMeshes.length, index: Math.round(abtCursor) };
-        else if (p >= 0.815 && p < 0.945) nextNav = { start: 0.835, span: 0.10, count: nodeMeshes.length, index: Math.round(ndCursor) };
+        if (p >= 0.40 && p < 0.595) nextNav = { start: 0.425, span: 0.13, count: deckCards.length, index: Math.round(deckCursor) };
+        else if (p >= 0.595 && p < 0.74) nextNav = { start: 0.625, span: 0.09, count: serviceMeshes.length, index: Math.round(svcCursor) };
+        else if (p >= 0.74 && p < 0.85) nextNav = { start: 0.77, span: 0.045, count: aboutMeshes.length, index: Math.round(abtCursor) };
+        else if (p >= 0.85 && p < 0.97) nextNav = { start: 0.88, span: 0.065, count: nodeMeshes.length, index: Math.round(ndCursor) };
       }
       activeMobileNav = nextNav;
       mobileCardNav.hidden = !nextNav;
@@ -1309,8 +1317,8 @@ export function init3DPortfolio({ onOpenVideo, onOpenCaseStudy, onOpenContact, o
       po.mesh.position.copy(po.curve.getPointAt((elapsed * 0.48 + po.offset) % 1));
     });
 
-    // Stage 8: Contact Slate (0.95 -> 1.00)
-    const ctIn = THREE.MathUtils.smoothstep(p, 0.95, 0.98);
+    // Stage 8: Contact Slate (0.97 -> 1.00)
+    const ctIn = THREE.MathUtils.smoothstep(p, 0.97, 0.992);
     contactGroup.visible = ctIn > 0.005;
     if (contactMesh) {
       contactGroup.position.z = THREE.MathUtils.lerp(-6.0, wasPortrait ? 1.2 : 0.2, ctIn);
